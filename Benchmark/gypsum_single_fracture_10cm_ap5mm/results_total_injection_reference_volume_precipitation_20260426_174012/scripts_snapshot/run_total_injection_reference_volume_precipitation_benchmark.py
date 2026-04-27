@@ -134,6 +134,24 @@ def sci_label(value: float) -> str:
     return f"{value:.0e}".replace("+", "")
 
 
+def velocity_label(value: float) -> str:
+    return f"{value:.0e}".replace("+", "")
+
+
+def velocity_from_travel_time(travel_time: float) -> float:
+    return LENGTH / travel_time
+
+
+def row_velocity(row: dict[str, object]) -> float:
+    if "velocity_m_per_s" in row:
+        return float(row["velocity_m_per_s"])
+    return velocity_from_travel_time(float(row["travel_time_s"]))
+
+
+def velocity_legend(row: dict[str, object]) -> str:
+    return rf"$u_{{in}}={velocity_label(row_velocity(row))}$ m/s"
+
+
 def ensure_dirs() -> None:
     for path in [
         RUN_ROOT,
@@ -659,11 +677,11 @@ def write_json(path: Path, payload: object) -> None:
 def plot_f_ref_curves(phreeqc_records: list[dict[str, object]]) -> None:
     fig, ax = plt.subplots(figsize=(8.0, 5.0))
     for record in phreeqc_records:
-        label = sci_label(float(record["travel_time_s"]))
+        label = velocity_label(float(record["velocity_m_per_s"]))
         curve = np.loadtxt(record["fit_curve_csv"], delimiter=",", skiprows=1)
         if curve.ndim == 1:
             curve = curve.reshape(1, -1)
-        ax.plot(curve[:, 0], curve[:, 1] * 1.0e6, lw=2.0, label=rf"$t_{{cross}}={label}$ s")
+        ax.plot(curve[:, 0], curve[:, 1] * 1.0e6, lw=2.0, label=rf"$u_{{in}}={label}$ m/s")
     ax.set_xscale("log")
     ax.set_xlabel("Reaction Time [s]")
     ax.set_ylabel(r"Signed Gypsum Volume Change [$10^{-6}$ m$^3$]")
@@ -676,14 +694,14 @@ def plot_f_ref_curves(phreeqc_records: list[dict[str, object]]) -> None:
 
     fig, axes = plt.subplots(2, 2, figsize=(10.0, 7.5), sharex=False, sharey=False)
     for ax, record in zip(axes.flat, phreeqc_records):
-        label = sci_label(float(record["travel_time_s"]))
+        label = velocity_label(float(record["velocity_m_per_s"]))
         curve = np.loadtxt(record["fit_curve_csv"], delimiter=",", skiprows=1)
         if curve.ndim == 1:
             curve = curve.reshape(1, -1)
         ax.plot(curve[:, 0], curve[:, 1] * 1.0e6, "o", ms=3.5, label="PHREEQC")
         ax.plot(curve[:, 0], curve[:, 2] * 1.0e6, "-", lw=1.8, label="Fit")
         ax.set_xscale("log")
-        ax.set_title(rf"$t_{{cross}}={label}$ s")
+        ax.set_title(rf"$u_{{in}}={label}$ m/s")
         ax.grid(True, which="both", alpha=0.25)
         ax.legend(frameon=False)
     axes[1, 0].set_xlabel("Reaction Time [s]")
@@ -703,7 +721,7 @@ def plot_aperture_profile(summary_rows: list[dict[str, object]]) -> None:
         final = load_aperture_delta(Path(row["case_output_dir"]) / "raw_output" / "DFN_aperture_delta.txt")
         x_mid_cm = 0.5 * (final[:, 0] + final[:, 2]) * 100.0 + 5.0
         aperture_mm = final[:, 4] * 1.0e3
-        ax.plot(x_mid_cm, aperture_mm, lw=1.8, label=rf"$t_{{cross}}={sci_label(float(row['travel_time_s']))}$ s")
+        ax.plot(x_mid_cm, aperture_mm, lw=1.8, label=velocity_legend(row))
     ax.axhline(APERTURE * 1.0e3, color="#666666", lw=1.0, ls="--")
     ax.set_xlabel("x Along Fracture [cm]")
     ax.set_ylabel("Final Aperture [mm]")
@@ -725,7 +743,7 @@ def plot_aperture_evolution(summary_rows: list[dict[str, object]]) -> None:
         times = np.array([time for time, _ in snapshots], dtype=float)
         mean_aperture = np.array([np.mean(data[:, 4]) for _, data in snapshots], dtype=float) * 1.0e3
         min_aperture = np.array([np.min(data[:, 4]) for _, data in snapshots], dtype=float) * 1.0e3
-        label = rf"$t_{{cross}}={sci_label(float(row['travel_time_s']))}$ s"
+        label = velocity_legend(row)
         axes[0].plot(times, mean_aperture, lw=1.8, label=label)
         axes[1].plot(times, min_aperture, lw=1.8, label=label)
     for ax, title in zip(axes, ["Mean aperture", "Min aperture"]):
@@ -754,7 +772,7 @@ def plot_total_precipitated_volume(summary_rows: list[dict[str, object]]) -> Non
             mineral_volume_change = float(np.sum(2.0 * delta_b * lengths * THICKNESS))
             times.append(time_value)
             precipitated_values.append(max(-mineral_volume_change, 0.0))
-        ax.plot(times, np.array(precipitated_values) * 1.0e6, lw=1.8, label=rf"$t_{{cross}}={sci_label(float(row['travel_time_s']))}$ s")
+        ax.plot(times, np.array(precipitated_values) * 1.0e6, lw=1.8, label=velocity_legend(row))
     ax.set_xlabel("Simulation Time [s]")
     ax.set_ylabel(r"Accumulated Precipitated Gypsum Volume [$10^{-6}$ m$^3$]")
     ax.set_title("Accumulated Gypsum Precipitation Over Time (n=100)")
@@ -774,6 +792,7 @@ def plot_crossing_time_mechanism(summary_rows: list[dict[str, object]]) -> None:
         return
 
     travel_times = np.array([float(row["travel_time_s"]) for row in n100_rows], dtype=float)
+    velocities = np.array([row_velocity(row) for row in n100_rows], dtype=float)
     v_inj = np.array([float(row["vref_m3"]) for row in n100_rows], dtype=float)
     max_aperture_reduction_mm = np.array(
         [-float(row["min_delta_aperture_mm"]) for row in n100_rows],
@@ -812,46 +831,47 @@ def plot_crossing_time_mechanism(summary_rows: list[dict[str, object]]) -> None:
         writer.writerow(
             [
                 "t_cross_s",
+                "u_inlet_m_per_s",
                 "v_inj_m3",
                 "eta_inlet_segment",
                 "v_inj_times_eta_m3",
                 "max_aperture_reduction_mm",
             ]
         )
-        for values in zip(travel_times, v_inj, eta_segment_arr, precip_proxy, max_aperture_reduction_mm):
+        for values in zip(travel_times, velocities, v_inj, eta_segment_arr, precip_proxy, max_aperture_reduction_mm):
             writer.writerow([f"{value:.12e}" for value in values])
 
     fig, ax = plt.subplots(figsize=(9.2, 6.6))
     ax.plot(
-        travel_times,
+        velocities,
         normalize(v_inj),
         "o-",
         lw=2.0,
         label=r"$V_{inj}$, normalized",
     )
     ax.plot(
-        travel_times,
+        velocities,
         eta_segment_arr,
         "s-",
         lw=2.0,
-        label=r"$\eta_{seg}=P(t_{cross}/100)/P_\infty$",
+        label=r"$\eta_{seg}=P((L/u_{in})/100)/P_\infty$",
     )
     ax.plot(
-        travel_times,
+        velocities,
         normalize(precip_proxy),
         "^-",
         lw=2.0,
         label=r"$V_{inj}\eta_{seg}$, normalized",
     )
     ax.set_xscale("log")
-    ax.set_xlabel(r"Crossing Time $t_{cross}$ [s]")
+    ax.set_xlabel(r"Inlet Velocity $u_{in}$ [m/s]")
     ax.set_ylabel("Normalized Mechanism Terms [-]")
     ax.set_ylim(-0.04, 1.08)
     ax.grid(True, which="both", alpha=0.25)
 
     ax2 = ax.twinx()
     ax2.plot(
-        travel_times,
+        velocities,
         max_aperture_reduction_mm,
         "D--",
         color="#8c2d04",
@@ -871,8 +891,8 @@ def plot_crossing_time_mechanism(summary_rows: list[dict[str, object]]) -> None:
         ncol=2,
     )
     caption = (
-        r"$V_{inj}=Q_{in}t_{inj}$ decreases as $t_{cross}$ increases; "
-        r"$\eta_{seg}=P(t_{cross}/100)/P_\infty$ is the inlet-segment precipitation completion; "
+        r"$V_{inj}=Q_{in}t_{inj}$ increases with $u_{in}$; "
+        r"$\eta_{seg}=P((L/u_{in})/100)/P_\infty$ is the inlet-segment precipitation completion; "
         "\n"
         r"$V_{inj}\eta_{seg}$ is a local precipitation proxy, and the measured max aperture reduction follows its intermediate peak."
     )
@@ -919,8 +939,8 @@ def plot_old_vs_new(summary_rows: list[dict[str, object]]) -> None:
     axes[1].bar(x - width / 2.0, old_vol, width=width, label="Old per-particle $F_{V_p}(t)$")
     axes[1].bar(x + width / 2.0, new_vol, width=width, label="New precipitation $F_{ref}(t)$")
     axes[1].set_ylabel(r"Signed Mineral Volume Change [$10^{-6}$ m$^3$]")
-    axes[1].set_xticks(x, [sci_label(tt) for tt in travel_times])
-    axes[1].set_xlabel("Crossing Time [s]")
+    axes[1].set_xticks(x, [velocity_label(velocity_from_travel_time(tt)) for tt in travel_times])
+    axes[1].set_xlabel(r"Inlet Velocity $u_{in}$ [m/s]")
     axes[1].grid(True, axis="y", alpha=0.25)
     axes[1].legend(frameon=False)
     fig.tight_layout()
