@@ -71,8 +71,8 @@ RHO = 1.0e3
 G = 9.8
 MU = 1.0e-3
 
-GYPSUM_PRECIP_K1_MOL_PER_M2_PER_S = 1.0
-GYPSUM_PRECIP_K2_MOL_PER_M2_PER_S = 5.0e-7
+GYPSUM_PRECIP_KP_MOL_PER_M2_PER_S = 1.0e-7
+GYPSUM_PRECIP_ORDER = 2.0
 CA_MMOL_PER_KGW = 30.0
 S6_MMOL_PER_KGW = 30.0
 GYPSUM_MOLAR_VOLUME_M3_PER_MOL = 7.39e-5
@@ -135,7 +135,13 @@ def sci_label(value: float) -> str:
 
 
 def velocity_label(value: float) -> str:
-    return f"{value:.0e}".replace("+", "")
+    if value == 0.0:
+        return "0"
+    exponent = int(math.floor(math.log10(abs(value))))
+    coefficient = value / (10 ** exponent)
+    if abs(coefficient - 1.0) < 1.0e-12:
+        return rf"10^{{{exponent}}}"
+    return rf"{coefficient:.0f}\times10^{{{exponent}}}"
 
 
 def velocity_from_travel_time(travel_time: float) -> float:
@@ -345,9 +351,9 @@ def generate_phreeqc_input(setup: TravelTimeSetup) -> tuple[Path, Path, Path]:
 # Ca           = {CA_MMOL_PER_KGW:.6f} mmol/kgw
 # S(6)         = {S6_MMOL_PER_KGW:.6f} mmol/kgw
 # empirical precipitation law:
-#   rate = -A * (k1 * (sqrt(SR)-1)^10 + k2 * (sqrt(SR)-1)^2)
-# k1           = {GYPSUM_PRECIP_K1_MOL_PER_M2_PER_S:.12e} mol/m2/s
-# k2           = {GYPSUM_PRECIP_K2_MOL_PER_M2_PER_S:.12e} mol/m2/s
+#   rate = -kp * A * (SR - 1)^n
+# kp           = {GYPSUM_PRECIP_KP_MOL_PER_M2_PER_S:.12e} mol/m2/s
+# n            = {GYPSUM_PRECIP_ORDER:.12e}
 
 SOLUTION 1 Supersaturated Ca-SO4 water
     temp    25.0
@@ -363,10 +369,9 @@ Gypsum
   10 omega = SR("Gypsum")
   20 IF omega <= 1 THEN SAVE 0 : END
   30 A = PARM(1)
-  40 k1 = PARM(2)
-  50 k2 = PARM(3)
-  60 x = SQRT(omega) - 1
-  70 rate = -A * (k1 * x^10 + k2 * x^2)
+  40 kp = PARM(2)
+  50 n = PARM(3)
+  60 rate = -kp * A * (omega - 1)^n
   80 SAVE rate * TIME
 -end
 
@@ -374,7 +379,7 @@ KINETICS 1
 Gypsum
     -m      0.0
     -m0     0.0
-    -parms  {setup.reactive_area_m2:.12e}  {GYPSUM_PRECIP_K1_MOL_PER_M2_PER_S:.12e}  {GYPSUM_PRECIP_K2_MOL_PER_M2_PER_S:.12e}
+    -parms  {setup.reactive_area_m2:.12e}  {GYPSUM_PRECIP_KP_MOL_PER_M2_PER_S:.12e}  {GYPSUM_PRECIP_ORDER:.12e}
     -tol    1e-8
     -steps  {steps}
     -cvode  true
@@ -722,8 +727,8 @@ def plot_aperture_profile(summary_rows: list[dict[str, object]]) -> None:
         x_mid_cm = 0.5 * (final[:, 0] + final[:, 2]) * 100.0 + 5.0
         aperture_mm = final[:, 4] * 1.0e3
         ax.plot(x_mid_cm, aperture_mm, lw=1.8, label=velocity_legend(row))
-    ax.axhline(APERTURE * 1.0e3, color="#666666", lw=1.0, ls="--")
-    ax.set_xlabel("x Along Fracture [cm]")
+    ax.axhline(APERTURE * 1.0e3, color="#666666", lw=1.8, ls="--", label="initial aperture")
+    ax.set_xlabel("x")
     ax.set_ylabel("Final Aperture [mm]")
     ax.set_title("Final Aperture Profile Along The 10 cm Fracture (n=100)")
     ax.grid(True, alpha=0.25)
@@ -1040,7 +1045,7 @@ def write_readme(
         "- `A_ref` is fixed to the physical two-wall fracture area `2 * 10 cm * 10 cm = 200 cm^2`.",
         "- PHREEQC water volume is set to `V_ref`, not to per-particle `V_particle`.",
         f"- Supersaturated solution is `Ca={CA_MMOL_PER_KGW:g} mmol/kgw`, `S(6)={S6_MMOL_PER_KGW:g} mmol/kgw`.",
-        f"- Precipitation kinetics use `A={A_REF_M2:g} m2`, `k1={GYPSUM_PRECIP_K1_MOL_PER_M2_PER_S:g} mol/m2/s`, `k2={GYPSUM_PRECIP_K2_MOL_PER_M2_PER_S:g} mol/m2/s`.",
+        f"- Precipitation kinetics use `rate = -kp*A*(SR-1)^n`, `A={A_REF_M2:g} m2`, `kp={GYPSUM_PRECIP_KP_MOL_PER_M2_PER_S:g} mol/m2/s`, `n={GYPSUM_PRECIP_ORDER:g}`.",
         "- PT chemistry uses `dV_particle = [F_ref(t_end) - F_ref(t_start)] * (V_particle / V_ref)`.",
         "- `F_ref(t)` is negative for precipitation, so the existing aperture update decreases aperture without changing the geometry formula.",
         "",
@@ -1056,7 +1061,7 @@ def write_readme(
         "",
         "## Active chemistry law",
         "- PHREEQC simulates kinetic gypsum precipitation from supersaturated water.",
-        "- PHREEQC empirical rate is `rate = -A * (k1 * (sqrt(SR)-1)^10 + k2 * (sqrt(SR)-1)^2)` when `SR > 1`.",
+        "- PHREEQC empirical rate is `rate = -kp * A * (SR - 1)^n` when `SR > 1`.",
         "- The PHREEQC cumulative precipitated volume is fitted by the rational form:",
         "- `F_ref(t)=Pinf*[1-w*(1+a10*t)^(-1/9)-(1-w)*(1+a2*t)^(-1)]`.",
         "- `Pinf` is stored as a signed mineral-volume change. It is negative here because precipitation reduces aperture.",

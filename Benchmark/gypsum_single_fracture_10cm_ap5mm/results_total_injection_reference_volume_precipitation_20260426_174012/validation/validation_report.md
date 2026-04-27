@@ -17,10 +17,10 @@
 - `sum(V_particle)/V_ref = 1.000100010001e+00`
 - `PHREEQC water = 5.000000000000e+01 kg`
 - `PHREEQC A_ref = 2.000000000000e-02 m^2`
-- `rational Pinf = -5.958490314590e-05 m^3`
-- `rational w = 9.829208153779e-01`
-- `rational a10 = 4.842430557079e-04 s^-1`
-- `rational a2 = 1.916340855748e-04 s^-1`
+- `rational Pinf = -1.665388462678e-07 m^3`
+- `rational w = 1.815201699133e-03`
+- `rational a10 = 8.830878875701e-04 s^-1`
+- `rational a2 = 1.620290535173e-06 s^-1`
 - `one F_ref(t) file shared across segment counts = True`
 ### t_cross = 1e+03 s
 - `Q_in = |u| * b * thickness = 5.000000000000e-08 m^3/s`
@@ -31,10 +31,10 @@
 - `sum(V_particle)/V_ref = 1.000100010001e+00`
 - `PHREEQC water = 5.000000000000e+00 kg`
 - `PHREEQC A_ref = 2.000000000000e-02 m^2`
-- `rational Pinf = -5.874782752693e-06 m^3`
-- `rational w = 9.770149403280e-01`
-- `rational a10 = 4.939306432555e-03 s^-1`
-- `rational a2 = 1.461607621155e-03 s^-1`
+- `rational Pinf = -1.659725100123e-07 m^3`
+- `rational w = 1.817167066739e-03`
+- `rational a10 = 8.843230536601e-04 s^-1`
+- `rational a2 = 1.625109913780e-06 s^-1`
 - `one F_ref(t) file shared across segment counts = True`
 ### t_cross = 1e+04 s
 - `Q_in = |u| * b * thickness = 5.000000000000e-09 m^3/s`
@@ -45,10 +45,10 @@
 - `sum(V_particle)/V_ref = 1.000100010001e+00`
 - `PHREEQC water = 5.000000000000e-01 kg`
 - `PHREEQC A_ref = 2.000000000000e-02 m^2`
-- `rational Pinf = -5.827140713191e-07 m^3`
-- `rational w = 9.729585131695e-01`
-- `rational a10 = 5.022456863058e-02 s^-1`
-- `rational a2 = 1.196697670354e-02 s^-1`
+- `rational Pinf = -1.631820776204e-07 m^3`
+- `rational w = 1.814521332983e-03`
+- `rational a10 = 8.756175170958e-04 s^-1`
+- `rational a2 = 1.647465950977e-06 s^-1`
 - `one F_ref(t) file shared across segment counts = True`
 ### t_cross = 1e+05 s
 - `Q_in = |u| * b * thickness = 5.000000000000e-10 m^3/s`
@@ -59,10 +59,10 @@
 - `sum(V_particle)/V_ref = 1.000100010001e+00`
 - `PHREEQC water = 5.000000000000e-02 kg`
 - `PHREEQC A_ref = 2.000000000000e-02 m^2`
-- `rational Pinf = -6.119775374372e-08 m^3`
-- `rational w = 9.737179551403e-01`
-- `rational a10 = 5.254735011434e-01 s^-1`
-- `rational a2 = 1.669979509308e-27 s^-1`
+- `rational Pinf = -5.308944290345e-08 m^3`
+- `rational w = 3.150140268984e-05`
+- `rational a10 = 3.095496935139e-03 s^-1`
+- `rational a2 = 5.317655853068e-06 s^-1`
 - `one F_ref(t) file shared across segment counts = True`
 
 ## Workflow checks

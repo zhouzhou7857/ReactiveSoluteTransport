@@ -8,7 +8,7 @@
 - `A_ref` is fixed to the physical two-wall fracture area `2 * 10 cm * 10 cm = 200 cm^2`.
 - PHREEQC water volume is set to `V_ref`, not to per-particle `V_particle`.
 - Supersaturated solution is `Ca=30 mmol/kgw`, `S(6)=30 mmol/kgw`.
-- Precipitation kinetics use `A=0.02 m2`, `k1=1 mol/m2/s`, `k2=5e-07 mol/m2/s`.
+- Precipitation kinetics use `rate = -kp*A*(SR-1)^n`, `A=0.02 m2`, `kp=1e-07 mol/m2/s`, `n=2`.
 - PT chemistry uses `dV_particle = [F_ref(t_end) - F_ref(t_start)] * (V_particle / V_ref)`.
 - `F_ref(t)` is negative for precipitation, so the existing aperture update decreases aperture without changing the geometry formula.
 
@@ -24,7 +24,7 @@
 
 ## Active chemistry law
 - PHREEQC simulates kinetic gypsum precipitation from supersaturated water.
-- PHREEQC empirical rate is `rate = -A * (k1 * (sqrt(SR)-1)^10 + k2 * (sqrt(SR)-1)^2)` when `SR > 1`.
+- PHREEQC empirical rate is `rate = -kp * A * (SR - 1)^n` when `SR > 1`.
 - The PHREEQC cumulative precipitated volume is fitted by the rational form:
 - `F_ref(t)=Pinf*[1-w*(1+a10*t)^(-1/9)-(1-w)*(1+a2*t)^(-1)]`.
 - `Pinf` is stored as a signed mineral-volume change. It is negative here because precipitation reduces aperture.
@@ -52,7 +52,7 @@
 - `A_ref = 2.000000000000e-02 m^2 = 200.000000 cm^2`
 - `Maximum Ca/S-limited gypsum precipitate = 1.108500000000e-04 m^3`
 - `Maximum Ca/S-limited gypsum moles = 1.500000000000e+00 mol`
-- `Fit: Pinf = -5.958490314590e-05 m^3, w = 9.829208153779e-01, a10 = 4.842430557079e-04 s^-1, a2 = 1.916340855748e-04 s^-1`
+- `Fit: Pinf = -1.665388462678e-07 m^3, w = 1.815201699133e-03, a10 = 8.830878875701e-04 s^-1, a2 = 1.620290535173e-06 s^-1`
 ### t_cross = 1e+03 s
 - `u_inlet = 1.000000000000e-04 m/s`
 - `Q_in = 5.000000000000e-08 m^3/s`
@@ -61,7 +61,7 @@
 - `A_ref = 2.000000000000e-02 m^2 = 200.000000 cm^2`
 - `Maximum Ca/S-limited gypsum precipitate = 1.108500000000e-05 m^3`
 - `Maximum Ca/S-limited gypsum moles = 1.500000000000e-01 mol`
-- `Fit: Pinf = -5.874782752693e-06 m^3, w = 9.770149403280e-01, a10 = 4.939306432555e-03 s^-1, a2 = 1.461607621155e-03 s^-1`
+- `Fit: Pinf = -1.659725100123e-07 m^3, w = 1.817167066739e-03, a10 = 8.843230536601e-04 s^-1, a2 = 1.625109913780e-06 s^-1`
 ### t_cross = 1e+04 s
 - `u_inlet = 1.000000000000e-05 m/s`
 - `Q_in = 5.000000000000e-09 m^3/s`
@@ -70,7 +70,7 @@
 - `A_ref = 2.000000000000e-02 m^2 = 200.000000 cm^2`
 - `Maximum Ca/S-limited gypsum precipitate = 1.108500000000e-06 m^3`
 - `Maximum Ca/S-limited gypsum moles = 1.500000000000e-02 mol`
-- `Fit: Pinf = -5.827140713191e-07 m^3, w = 9.729585131695e-01, a10 = 5.022456863058e-02 s^-1, a2 = 1.196697670354e-02 s^-1`
+- `Fit: Pinf = -1.631820776204e-07 m^3, w = 1.814521332983e-03, a10 = 8.756175170958e-04 s^-1, a2 = 1.647465950977e-06 s^-1`
 ### t_cross = 1e+05 s
 - `u_inlet = 1.000000000000e-06 m/s`
 - `Q_in = 5.000000000000e-10 m^3/s`
@@ -79,26 +79,26 @@
 - `A_ref = 2.000000000000e-02 m^2 = 200.000000 cm^2`
 - `Maximum Ca/S-limited gypsum precipitate = 1.108500000000e-07 m^3`
 - `Maximum Ca/S-limited gypsum moles = 1.500000000000e-03 mol`
-- `Fit: Pinf = -6.119775374372e-08 m^3, w = 9.737179551403e-01, a10 = 5.254735011434e-01 s^-1, a2 = 1.669979509308e-27 s^-1`
+- `Fit: Pinf = -5.308944290345e-08 m^3, w = 3.150140268984e-05, a10 = 3.095496935139e-03 s^-1, a2 = 5.317655853068e-06 s^-1`
 
 ## n=100 final results
 ### t_cross = 1e+02 s
-- `mineral_volume_change = -3.253569400000e-07 m^3`
-- `precipitated_volume = 3.253569400000e-07 m^3`
-- `min_delta_aperture = -1.670040000000e-02 mm`
-- `mean_delta_aperture = -1.626784700000e-02 mm`
+- `mineral_volume_change = -2.974685600000e-11 m^3`
+- `precipitated_volume = 2.974685600000e-11 m^3`
+- `min_delta_aperture = -1.495140000000e-06 mm`
+- `mean_delta_aperture = -1.487342800000e-06 mm`
 ### t_cross = 1e+03 s
-- `mineral_volume_change = -1.094278720000e-06 m^3`
-- `precipitated_volume = 1.094278720000e-06 m^3`
-- `min_delta_aperture = -1.604360000000e-01 mm`
-- `mean_delta_aperture = -5.471393600000e-02 mm`
+- `mineral_volume_change = -2.879071600000e-10 m^3`
+- `precipitated_volume = 2.879071600000e-10 m^3`
+- `min_delta_aperture = -1.493740000000e-05 mm`
+- `mean_delta_aperture = -1.439535800000e-05 mm`
 ### t_cross = 1e+04 s
-- `mineral_volume_change = -2.939198140000e-07 m^3`
-- `precipitated_volume = 2.939198140000e-07 m^3`
-- `min_delta_aperture = -5.409960000000e-01 mm`
-- `mean_delta_aperture = -1.469599070000e-02 mm`
+- `mineral_volume_change = -2.574482400000e-09 m^3`
+- `precipitated_volume = 2.574482400000e-09 m^3`
+- `min_delta_aperture = -1.479090000000e-04 mm`
+- `mean_delta_aperture = -1.287241200000e-04 mm`
 ### t_cross = 1e+05 s
-- `mineral_volume_change = -3.962873114700e-08 m^3`
-- `precipitated_volume = 3.962873114700e-08 m^3`
-- `min_delta_aperture = -1.491250000000e-01 mm`
-- `mean_delta_aperture = -1.981436557350e-03 mm`
+- `mineral_volume_change = -1.060992594000e-08 m^3`
+- `precipitated_volume = 1.060992594000e-08 m^3`
+- `min_delta_aperture = -1.405200000000e-03 mm`
+- `mean_delta_aperture = -5.304962970000e-04 mm`

@@ -12,9 +12,9 @@ TITLE Kinetic gypsum precipitation from supersaturated water for t_cross=1.00000
 # Ca           = 30.000000 mmol/kgw
 # S(6)         = 30.000000 mmol/kgw
 # empirical precipitation law:
-#   rate = -A * (k1 * (sqrt(SR)-1)^10 + k2 * (sqrt(SR)-1)^2)
-# k1           = 1.000000000000e+00 mol/m2/s
-# k2           = 5.000000000000e-07 mol/m2/s
+#   rate = -kp * A * (SR - 1)^n
+# kp           = 1.000000000000e-07 mol/m2/s
+# n            = 2.000000000000e+00
 
 SOLUTION 1 Supersaturated Ca-SO4 water
     temp    25.0
@@ -30,10 +30,9 @@ Gypsum
   10 omega = SR("Gypsum")
   20 IF omega <= 1 THEN SAVE 0 : END
   30 A = PARM(1)
-  40 k1 = PARM(2)
-  50 k2 = PARM(3)
-  60 x = SQRT(omega) - 1
-  70 rate = -A * (k1 * x^10 + k2 * x^2)
+  40 kp = PARM(2)
+  50 n = PARM(3)
+  60 rate = -kp * A * (omega - 1)^n
   80 SAVE rate * TIME
 -end
 
@@ -41,7 +40,7 @@ KINETICS 1
 Gypsum
     -m      0.0
     -m0     0.0
-    -parms  2.000000000000e-02  1.000000000000e+00  5.000000000000e-07
+    -parms  2.000000000000e-02  1.000000000000e-07  2.000000000000e+00
     -tol    1e-8
     -steps  1 1 1 2 3 2 10 10 20 30 20 100 100 200 300 200 1000 1000 2000 3000 2000 10000 10000 20000 30000 20000
     -cvode  true

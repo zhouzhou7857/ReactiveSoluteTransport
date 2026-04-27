@@ -8,7 +8,7 @@ simulation mode = 2
 Chemistry mode = rational_precipitation
 Active chemistry coupling: particle-age cumulative DeltaV law
 Chemistry DeltaV(t) = Pinf*(1-w*(1+a10*t)^(-1/9)-(1-w)*(1+a2*t)^(-1))
-Chemistry parameters: A1=2.02192e-05 k1=0.00214128 A2=2.50122e-06 k2=2.7273e-05 L=2.48263e-16 rational_pinf=-5.82714e-07 rational_w=0.972959 rational_a10=0.0502246 rational_a2=0.011967 Vref=0.0005 thickness=0.1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
+Chemistry parameters: A1=2.02192e-05 k1=0.00214128 A2=2.50122e-06 k2=2.7273e-05 L=2.48263e-16 rational_pinf=-1.63182e-07 rational_w=0.00181452 rational_a10=0.000875618 rational_a2=1.64747e-06 Vref=0.0005 thickness=0.1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
 Deprecated inactive chemistry parameters retained for compatibility: C0=500 decay=0.005 stoich=1 molar_volume=7.4e-05
 Domain bounds: min(-0.05,-0.05), max(0.05,0.05)
 1. Fracture network generation
@@ -19,7 +19,7 @@ Fluid flow computation in the fracture network
 DFN meshes after backbone: 5, left-border meshes: 1, right-border meshes: 1, meshes inside domain: 5
 DFN extents: min(-0.05,0), max(0.05,0)
 DFN vs domain x-gap: left 0, right 0
-Timing: initial connectivity+flow = 0.000229062 s
+Timing: initial connectivity+flow = 0.000233208 s
 2. Transport process computation - Particle displacement
 Initial transport diagnostics:
   nb_part = 10000, t_injection = 100000, particle_time_share = 10.001
@@ -29,26 +29,26 @@ Initial transport diagnostics:
 Continuous injection enabled: t_injection=100000, dt_inject=10.001
 Initial inlet allocation (mesh_index -> count):
 0 -> 10000
-Timing step 100/1001 t=10000: total_step=0.000368781 s, min_aperture=0.00499418 mesh_index=0
-Timing step 200/1001 t=20000: total_step=0.000304875 s, min_aperture=0.00498811 mesh_index=0
-Timing step 300/1001 t=30000: total_step=0.000281847 s, min_aperture=0.00498206 mesh_index=0
-Timing step 400/1001 t=40000: total_step=0.000266069 s, min_aperture=0.00497601 mesh_index=0
-Timing step 500/1001 t=50000: total_step=0.000293103 s, min_aperture=0.00496996 mesh_index=0
-Timing step 600/1001 t=60000: total_step=0.00045695 s, min_aperture=0.00496393 mesh_index=0
-Timing step 700/1001 t=70000: total_step=0.000281495 s, min_aperture=0.00495789 mesh_index=0
-Timing step 800/1001 t=80000: total_step=0.000289193 s, min_aperture=0.00495187 mesh_index=0
-Timing step 900/1001 t=90000: total_step=0.000277258 s, min_aperture=0.00494585 mesh_index=0
-Timing step 1001/1001 t=100100: total_step=0.000218064 s, min_aperture=0.00493977 mesh_index=0
+Timing step 100/1001 t=10000: total_step=0.000379883 s, min_aperture=0.00499999 mesh_index=0
+Timing step 200/1001 t=20000: total_step=0.000303952 s, min_aperture=0.00499997 mesh_index=0
+Timing step 300/1001 t=30000: total_step=0.000289744 s, min_aperture=0.00499996 mesh_index=0
+Timing step 400/1001 t=40000: total_step=0.000289991 s, min_aperture=0.00499994 mesh_index=0
+Timing step 500/1001 t=50000: total_step=0.000281245 s, min_aperture=0.00499993 mesh_index=0
+Timing step 600/1001 t=60000: total_step=0.000304989 s, min_aperture=0.00499992 mesh_index=0
+Timing step 700/1001 t=70000: total_step=0.00042477 s, min_aperture=0.0049999 mesh_index=0
+Timing step 800/1001 t=80000: total_step=0.000287287 s, min_aperture=0.00499989 mesh_index=0
+Timing step 900/1001 t=90000: total_step=0.000281667 s, min_aperture=0.00499987 mesh_index=0
+Timing step 1001/1001 t=100100: total_step=0.000220869 s, min_aperture=0.00499986 mesh_index=0
 Final inlet allocation (mesh_index -> count):
 0 -> 10000
-Timing total for all steps: 0.228166 s
+Timing total for all steps: 0.230093 s
 3. Result post-processing and writting
-Diagnostics: arrived=9000 total=10000 not_arrived=1000 mean_t=55030 min_t=10003.4 max_t=100057
-Diagnostics sample arrival: particle=0 t=10003.4
-Diagnostics sample arrival: particle=1 t=10013.5
-Diagnostics sample arrival: particle=2 t=10023.5
-Diagnostics sample arrival: particle=3 t=10033.5
-Diagnostics sample arrival: particle=4 t=10043.5
+Diagnostics: arrived=9000 total=10000 not_arrived=1000 mean_t=54999.7 min_t=10000 max_t=99999.5
+Diagnostics sample arrival: particle=0 t=10000
+Diagnostics sample arrival: particle=1 t=10010
+Diagnostics sample arrival: particle=2 t=10020
+Diagnostics sample arrival: particle=3 t=10030
+Diagnostics sample arrival: particle=4 t=10040
 Diagnostics sample travel time at t=0:
 Diagnostics sample travel time at t=1000:
 particle=0 travel_time=1000 mesh_index=0
@@ -650,7 +650,7 @@ particle=8991 travel_time=10081 mesh_index=4
 particle=8992 travel_time=10071 mesh_index=4
 particle=8993 travel_time=10061 mesh_index=4
 particle=8994 travel_time=10051 mesh_index=4
-Timing: results output = 0.103813 s
+Timing: results output = 0.10403 s
 CPU Time = 0
 
 

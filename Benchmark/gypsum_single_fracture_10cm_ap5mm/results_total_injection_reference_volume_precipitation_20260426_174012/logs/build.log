@@ -1,3 +1,50 @@
-make: 'src/Visualisation/DFNVisu.o' is up to date.
+Building file: ../src/Visualisation/DFNVisu.cpp
+Invoking: GCC C++ Compiler
+g++ -I /home/zhouw/softs/ -I /home/zhouw/softs/boost/py37/gcc95/1.76.0/include/ -I /home/zhouw/softs/cgal/gcc95/5.5.2/include/ -I ./../../../Library -I /usr/include/suitesparse/ -I /usr/include/GL/ -frounding-math -O3 -DNDEBUG -Wall -c -fmessage-length=0 -MMD -MP -MF"src/Visualisation/DFNVisu.d" -MT"src/Visualisation/DFNVisu.o" -o "src/Visualisation/DFNVisu.o" "../src/Visualisation/DFNVisu.cpp"
+Finished building: ../src/Visualisation/DFNVisu.cpp
+ 
 
 --- STDERR ---
+In file included from ../src/Visualisation/../Domain_Definition/../Input_Output/../Utilitaries/Constantes.h:11,
+                 from ../src/Visualisation/../Domain_Definition/../Input_Output/Parameters.h:16,
+                 from ../src/Visualisation/../Domain_Definition/NetworkMeshes.h:12,
+                 from ../src/Visualisation/DFNVisu.h:11,
+                 from ../src/Visualisation/DFNVisu.cpp:9:
+../src/Visualisation/../Domain_Definition/../Input_Output/../Utilitaries/Pointcpp.h: In member function ‘bool pointcpp<T>::operator<(pointcpp<T>&) const’:
+../src/Visualisation/../Domain_Definition/../Input_Output/../Utilitaries/Pointcpp.h:33:10: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+   33 |   else if(i==P.i)
+      |          ^
+../src/Visualisation/DFNVisu.cpp: In member function ‘void DFNVisu::display_DFN()’:
+../src/Visualisation/DFNVisu.cpp:57:16: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<FractureMesh>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+   57 |  for (int i=0;i<meshes.size();i++){
+      |               ~^~~~~~~~~~~~~~
+../src/Visualisation/DFNVisu.cpp: In function ‘void SetColor(double)’:
+../src/Visualisation/DFNVisu.cpp:146:13: warning: ‘b’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |             ^
+../src/Visualisation/DFNVisu.cpp:146:11: warning: ‘g’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |           ^
+../src/Visualisation/DFNVisu.cpp:146:9: warning: ‘r’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |         ^
+../src/Visualisation/DFNVisu.cpp: In function ‘void SetColorBis(double)’:
+../src/Visualisation/DFNVisu.cpp:223:13: warning: ‘b’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  223 |  double r,g,b;
+      |             ^
+../src/Visualisation/DFNVisu.cpp:223:11: warning: ‘g’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  223 |  double r,g,b;
+      |           ^
+../src/Visualisation/DFNVisu.cpp:223:9: warning: ‘r’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  223 |  double r,g,b;
+      |         ^
+../src/Visualisation/DFNVisu.cpp: In function ‘void SetColor(double, double, double)’:
+../src/Visualisation/DFNVisu.cpp:146:13: warning: ‘b’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |             ^
+../src/Visualisation/DFNVisu.cpp:146:11: warning: ‘g’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |           ^
+../src/Visualisation/DFNVisu.cpp:146:9: warning: ‘r’ may be used uninitialized in this function [-Wmaybe-uninitialized]
+  146 |  double r,g,b;
+      |         ^
