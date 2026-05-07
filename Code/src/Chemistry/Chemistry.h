@@ -9,6 +9,8 @@
 #define CHEMISTRY_H_
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 // Active chemistry core:
 // no external chemistry input file is read by the PT executable at runtime.
@@ -41,6 +43,11 @@ const double DEFAULT_REACTIVE_CONCENTRATION_DECAY = 5.0E-3; // not used in activ
 const double DEFAULT_REACTIVE_TO_MINERAL_STOICH = 1.0; // not used in active DeltaV logic
 const double DEFAULT_MINERAL_MOLAR_VOLUME = 7.4E-5; // not used in active DeltaV logic
 const double DEFAULT_FRACTURE_OUT_OF_PLANE_THICKNESS = 1.0;
+const double DEFAULT_CALCITE_MOLAR_VOLUME = 3.69E-5;
+const double DEFAULT_GYPSUM_MOLAR_VOLUME = 7.42E-5;
+const double DEFAULT_INITIAL_CA_CONC_MOL_PER_M3 = 0.0;
+const double DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3 = 0.0;
+const double DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3 = 0.0;
 
 // Particle-based cumulative mineral volume law parameters.
 // DELTA_V_* store the legacy two-exponential law; RATIONAL_PRECIP_* store the
@@ -62,6 +69,12 @@ extern bool USE_RATIONAL_PRECIPITATION_LAW;
 extern bool USE_VP_WIDTH_CORRECTION;
 extern bool USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR;
 extern bool CHEMISTRY_DEBUG_LOGGING;
+extern bool USE_COSCALING_RESPONSE_SURFACE;
+extern double INITIAL_CA_CONC_MOL_PER_M3;
+extern double INITIAL_ALK_CONC_MOL_PER_M3;
+extern double INITIAL_SO4_CONC_MOL_PER_M3;
+extern double CALCITE_MOLAR_VOLUME;
+extern double GYPSUM_MOLAR_VOLUME;
 
 // Deprecated / inactive legacy chemistry parameters.
 extern double INITIAL_REACTIVE_CONCENTRATION; // not used in active DeltaV logic
@@ -101,6 +114,31 @@ public:
 		geometry_active(false){}
 };
 
+struct CoScalingSurfaceRow{
+	double R;
+	double calcite_Pinf;
+	double calcite_w;
+	double calcite_a10;
+	double calcite_a2;
+	double gypsum_Pinf;
+	double gypsum_w;
+	double gypsum_a10;
+	double gypsum_a2;
+};
+
+struct MultiMineralVolumeChange{
+	double calcite_volume;
+	double gypsum_volume;
+	double total_volume;
+	double R_used;
+
+	MultiMineralVolumeChange():
+		calcite_volume(0.0),
+		gypsum_volume(0.0),
+		total_volume(0.0),
+		R_used(0.0){}
+};
+
 double UpdateReactiveConcentration(double concentration_in,double residence_time);
 ChemistryStepResult EvaluateReactiveStep(double concentration_in,double residence_time,double particle_representative_volume,double segment_length,double traversed_length);
 void ResetChemistryParametersToDefaults();
@@ -127,6 +165,26 @@ void ConfigureMineralVolumeScaling(double reference_water_volume);
 void ConfigureFractureOutOfPlaneThickness(double fracture_thickness);
 void ConfigureVpWidthCorrection(bool enable_width_correction);
 void ConfigureEffectiveDiffusionHeightFactor(bool enable_factor,double diffusion_coefficient,double diffusion_time);
+void ConfigureCoScalingInitialConcentrations(double ca_conc,double alk_conc,double so4_conc);
+void ConfigureCoScalingMolarVolumes(double calcite_molar_volume,double gypsum_molar_volume);
+void EnableCoScalingResponseSurfaceMode(bool enable);
+bool LoadCoScalingResponseSurfaceCSV(const std::string& path);
+bool IsCoScalingModeEnabled();
+int GetCoScalingResponseSurfaceRowCount();
+double GetCoScalingResponseSurfaceMinR();
+double GetCoScalingResponseSurfaceMaxR();
+bool GetCoScalingResponseSurfaceRow(int index,CoScalingSurfaceRow& row);
+double GetInitialParticleChemistryR(double representative_volume);
+void WriteCoScalingResponseSurfaceSummary(const std::string& output_path);
+double InterpolateLogLinearParameter(const std::vector<CoScalingSurfaceRow>& rows,double R,
+		double CoScalingSurfaceRow::*parameter_member);
+double EvaluateRationalMineralLaw(double t,double Pinf,double w,double a10,double a2);
+double GetCumulativeMineralVolumeChangeForMineral(const std::string& mineral_name,double t,double R);
+MultiMineralVolumeChange ComputeCoScalingParticleSegmentMineralVolumeChange(
+		double t_particle_start,double t_particle_end,
+		double particle_representative_volume,double aperture_height,
+		double& ca_moles,double& alkalinity_moles,double& sulfate_moles,
+		double& chemistry_R);
 
 // Return the fixed PHREEQC reference cumulative mineral-volume law.
 // If USE_RATIONAL_PRECIPITATION_LAW is true, the rational precipitation law is

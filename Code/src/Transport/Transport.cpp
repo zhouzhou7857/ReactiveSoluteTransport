@@ -388,6 +388,13 @@ static int FindMatchingMeshIndex(const NetworkMeshes& new_mesh,const FractureMes
 	}
 	return -1;
 }
+static void InitializeParticleChemistryState(Particle& pa,double representative_volume){
+	double volume = std::max(0.0,representative_volume);
+	pa.ca_moles = INITIAL_CA_CONC_MOL_PER_M3*volume;
+	pa.alkalinity_moles = INITIAL_ALK_CONC_MOL_PER_M3*volume;
+	pa.sulfate_moles = INITIAL_SO4_CONC_MOL_PER_M3*volume;
+	pa.chemistry_R = pa.alkalinity_moles/std::max(pa.sulfate_moles,1.0E-30);
+}
 static void ResetParticleForInlet(Particle& pa,double t_reset){
 	pa.t = t_reset;
 	pa.t_injection = t_reset;
@@ -402,6 +409,7 @@ static void ResetParticleForInlet(Particle& pa,double t_reset){
 	pa.t_in_fract_prev = 0.0;
 	pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
 	pa.representative_volume = 0.0;
+	InitializeParticleChemistryState(pa,pa.representative_volume);
 }
 static void WriteDFNSnapshot(const NetworkMeshes& net_mesh,const std::string& output_path,
                              int file_index,double time){
@@ -441,6 +449,7 @@ static void RemoveParticleFromSystem(Particle& pa,double t_stamp,const std::stri
 	pa.t_in_fract_prev = 0.0;
 	pa.particle_age = 0.0;
 	pa.representative_volume = 0.0;
+	InitializeParticleChemistryState(pa,pa.representative_volume);
 }
 static double ParticleInjectionTimeShare(const NumericalParam& num_param,int nb_part_tot){
 	if (nb_part_tot<=0){return 0.0;}
@@ -472,18 +481,34 @@ static double ComputeParticleRepresentativeVolumeAtInjection(const NetworkMeshes
 // for the current operator-split interval.
 static void AccumulateParticleMineralVolumeChange(Particle& pa,const NetworkMeshes& net_mesh,
                                                   int mesh_index,double residence_time,
-                                                  std::map<int,double>& mineral_volume_changes)
+                                                  std::map<int,double>& mineral_volume_changes,
+                                                  std::map<int,double>& calcite_volume_changes,
+                                                  std::map<int,double>& gypsum_volume_changes)
 {
 	if (mesh_index<0){return;}
 	FractureMesh mesh = net_mesh.return_mesh(mesh_index);
 	double dt_local = std::max(0.0,residence_time);
 	double t_particle_start = std::max(0.0,pa.particle_age);
 	double t_particle_end = t_particle_start + dt_local;
-	double delta_mineral_volume = ComputeParticleSegmentMineralVolumeChange(
-			t_particle_start,t_particle_end,pa.representative_volume,mesh.aperture);
+	double delta_mineral_volume = 0.0;
+	MultiMineralVolumeChange multi_delta;
+	if (IsCoScalingModeEnabled()){
+		multi_delta = ComputeCoScalingParticleSegmentMineralVolumeChange(
+				t_particle_start,t_particle_end,pa.representative_volume,mesh.aperture,
+				pa.ca_moles,pa.alkalinity_moles,pa.sulfate_moles,pa.chemistry_R);
+		delta_mineral_volume = multi_delta.total_volume;
+	}
+	else{
+		delta_mineral_volume = ComputeParticleSegmentMineralVolumeChange(
+				t_particle_start,t_particle_end,pa.representative_volume,mesh.aperture);
+	}
 	pa.particle_age = t_particle_end;
 	if (delta_mineral_volume==0.0){return;}
 	mineral_volume_changes[mesh_index] += delta_mineral_volume;
+	if (IsCoScalingModeEnabled()){
+		calcite_volume_changes[mesh_index] += multi_delta.calcite_volume;
+		gypsum_volume_changes[mesh_index] += multi_delta.gypsum_volume;
+	}
 	if (CHEMISTRY_DEBUG_LOGGING){
 		double delta_b = ComputeApertureChangeFromMineralVolume(delta_mineral_volume,mesh.ReturnLength());
 		cout << "[chem-segment] particle=" << pa.no
@@ -493,7 +518,17 @@ static void AccumulateParticleMineralVolumeChange(Particle& pa,const NetworkMesh
 		     << " V_particle=" << pa.representative_volume
 		     << " volume_scale=" << ComputeParticleVolumeScalingFactor(pa.representative_volume,mesh.aperture)
 		     << " DeltaV=" << delta_mineral_volume
-		     << " delta_b=" << delta_b << endl;
+		     << " delta_b=" << delta_b;
+		if (IsCoScalingModeEnabled()){
+			cout << " DeltaV_calcite=" << multi_delta.calcite_volume
+			     << " DeltaV_gypsum=" << multi_delta.gypsum_volume
+			     << " R_used=" << multi_delta.R_used
+			     << " ca_moles=" << pa.ca_moles
+			     << " alk_moles=" << pa.alkalinity_moles
+			     << " so4_moles=" << pa.sulfate_moles
+			     << " R_particle=" << pa.chemistry_R;
+		}
+		cout << endl;
 	}
 }
 static void ApplyAccumulatedGeometryChange(NetworkMeshes& net_mesh_modified,int mesh_id,
@@ -528,6 +563,42 @@ static void ApplyAccumulatedGeometryChange(NetworkMeshes& net_mesh_modified,int 
 		     << ", DeltaV=" << total_mineral_volume_change
 		     << ", delta_b=" << delta_b << endl;
 	}
+}
+static void WriteSegmentMineralVolumeChangeCSV(const std::string& file_name,
+                                               const std::map<int,double>& changes)
+{
+	std::ofstream output(file_name.c_str(),std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WriteSegmentMineralVolumeChangeCSV: cannot open "
+		     << file_name << endl;
+		return;
+	}
+	output << std::setprecision(16) << "mesh_index,cumulative_volume_change_m3" << endl;
+	for (std::map<int,double>::const_iterator it=changes.begin(); it!=changes.end(); it++){
+		output << it->first << "," << it->second << endl;
+	}
+	output.close();
+}
+
+static void WriteParticleChemistryStateSnapshotsCSV(const std::string& file_name,
+                                                    const std::vector<Particle>& particles)
+{
+	std::ofstream output(file_name.c_str(),std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WriteParticleChemistryStateSnapshotsCSV: cannot open "
+		     << file_name << endl;
+		return;
+	}
+	output << std::setprecision(16)
+	       << "particle_id,t,mesh_index,particle_age_s,representative_volume_m3,ca_moles,alkalinity_moles,sulfate_moles,chemistry_R" << endl;
+	for (size_t i=0;i<particles.size();i++){
+		const Particle& pa = particles[i];
+		output << pa.no << "," << pa.t << "," << pa.mesh_index << ","
+		       << pa.particle_age << "," << pa.representative_volume << ","
+		       << pa.ca_moles << "," << pa.alkalinity_moles << ","
+		       << pa.sulfate_moles << "," << pa.chemistry_R << endl;
+	}
+	output.close();
 }
 // Modified by Wenyu on 2026/1/15; reassign particle to the nearest connected mesh endpoint (USED)
 static bool ReassignToNearestConnectedEndpoint(Particle& pa,const NetworkMeshes& net_mesh,
@@ -746,6 +817,7 @@ vector<Particle> Transport::Particles_Injection(int option_injection){
 		part_vect[i].t_in_fract_prev = 0.0;
 		part_vect[i].reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
 		part_vect[i].representative_volume = 0.0;
+		InitializeParticleChemistryState(part_vect[i],part_vect[i].representative_volume);
 	}
 	return part_vect;
 }
@@ -841,7 +913,9 @@ bool Transport::finite_matrix_displacement(Particle & pa){
 }
 // Modified by Wenyu on 2026/1/8: Finite matrix displacement with distance tracking (to line 352)
 bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, std::map<int,double>& moved_distances,
-                                                std::map<int,double>& aperture_changes){
+                                                std::map<int,double>& aperture_changes,
+                                                std::map<int,double>& calcite_volume_changes,
+                                                std::map<int,double>& gypsum_volume_changes){
 	// 0. Variables
 	FractureMesh current_mesh = net_mesh.return_mesh(pa.mesh_index);
 	static std::set<int> warned_zero_velocity;
@@ -863,7 +937,8 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 		}
 		double dt_remain = t_target - pa.t;
 		if (dt_remain>0.0){
-			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes);
+			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes,
+				calcite_volume_changes,gypsum_volume_changes);
 			pa.t_in_fract+=dt_remain;
 		}
 		pa.t = t_target;
@@ -920,7 +995,8 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 			M_init = current_mesh.Mesh_Scale_Advection(M_init_in, adv_time_used);
 			double traversed_length = fabs(current_mesh.velocity)*adv_time_used;
 			(void)traversed_length;
-			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes);
+			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes,
+				calcite_volume_changes,gypsum_volume_changes);
 			pa.t = t_target;
 			pa.M = M_init;
 			pa.t_in_fract+=dt_remain;
@@ -931,7 +1007,8 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 
 		double traversed_length = fabs(current_mesh.velocity)*t_advec;
 		(void)traversed_length;
-		AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,particle_time,aperture_changes);
+		AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,particle_time,aperture_changes,
+			calcite_volume_changes,gypsum_volume_changes);
 		moved_distances[pa.mesh_index]+=traversed_length;
 		if (transferred && transfer_mesh!=-1){
 			current_mesh = net_mesh.return_mesh(transfer_mesh);
@@ -1002,7 +1079,9 @@ bool Transport::infinite_matrix_displacement(Particle & pa){
 }
 // Modified by Wenyu on 2026/1/8: Infinite matrix displacement with distance tracking
 bool Transport::infinite_matrix_displacement_step(Particle & pa, double t_target, std::map<int,double>& moved_distances,
-                                                  std::map<int,double>& aperture_changes){
+                                                  std::map<int,double>& aperture_changes,
+                                                  std::map<int,double>& calcite_volume_changes,
+                                                  std::map<int,double>& gypsum_volume_changes){
 	// 0. Variables
 	FractureMesh current_mesh = net_mesh.return_mesh(pa.mesh_index);
 	static std::set<int> warned_zero_velocity;
@@ -1024,7 +1103,8 @@ bool Transport::infinite_matrix_displacement_step(Particle & pa, double t_target
 		}  
 		double dt_remain = t_target - pa.t;
 		if (dt_remain>0.0){
-			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes);
+			AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes,
+				calcite_volume_changes,gypsum_volume_changes);
 			pa.t_in_fract+=dt_remain;
 		}
 		pa.t = t_target;
@@ -1049,7 +1129,8 @@ bool Transport::infinite_matrix_displacement_step(Particle & pa, double t_target
 		pointcpp<double> M_new = current_mesh.Mesh_Scale_Advection(M_init, adv_time_used);
 		double traversed_length = fabs(current_mesh.velocity)*adv_time_used;
 		(void)traversed_length;
-		AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes);
+		AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,dt_remain,aperture_changes,
+			calcite_volume_changes,gypsum_volume_changes);
 		pa.M = M_new;
 		pa.t = t_target;
 		pa.t_in_fract+=dt_remain;
@@ -1060,7 +1141,8 @@ bool Transport::infinite_matrix_displacement_step(Particle & pa, double t_target
 
 	double traversed_length = fabs(current_mesh.velocity)*advection_time;
 	(void)traversed_length;
-	AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,particle_time,aperture_changes);
+	AccumulateParticleMineralVolumeChange(pa,net_mesh,pa.mesh_index,particle_time,aperture_changes,
+		calcite_volume_changes,gypsum_volume_changes);
 	pa.M = M_out;
 	if (particle_time==-1){pa.t=-1;}
 	else{
@@ -1276,7 +1358,9 @@ bool Transport::particle_displacement(Particle & pa){
 }
 // Modified by Wenyu on 2026/1/8: Particle displacement with distance tracking
 bool Transport::particle_displacement_step(Particle & pa, double dt_step, std::map<int,double>& moved_distances,
-                                           std::map<int,double>& aperture_changes){
+                                           std::map<int,double>& aperture_changes,
+                                           std::map<int,double>& calcite_volume_changes,
+                                           std::map<int,double>& gypsum_volume_changes){
 	double t_target = pa.t + dt_step;
 	int simu_option = this->num_param.simu_option;
 	int new_mesh_index = -1; bool cont_disp=true;
@@ -1284,8 +1368,10 @@ bool Transport::particle_displacement_step(Particle & pa, double dt_step, std::m
 
 	while (!domain.on_output_limit(pa.M)&&cont_disp&&domain.IsInDomain(pa.M.CgalPoint())&&pa.t<t_target&&nb_iter<nb_max_iter){
 		nb_iter++;
-		if (simu_option==INFINITE_MATRIX){cont_disp=infinite_matrix_displacement_step(pa,t_target,moved_distances,aperture_changes);}
-		else if (simu_option==FINITE_MATRIX){cont_disp=finite_matrix_displacement_step(pa,t_target,moved_distances,aperture_changes);}
+		if (simu_option==INFINITE_MATRIX){cont_disp=infinite_matrix_displacement_step(pa,t_target,moved_distances,aperture_changes,
+			calcite_volume_changes,gypsum_volume_changes);}
+		else if (simu_option==FINITE_MATRIX){cont_disp=finite_matrix_displacement_step(pa,t_target,moved_distances,aperture_changes,
+			calcite_volume_changes,gypsum_volume_changes);}
 		else{cout << "WARNING in particle_displacement_step (Transport.cpp): simulation option not defined" << endl;}
 		if (pa.t>=t_target){break;}
 		if (!domain.on_output_limit(pa.M)&&cont_disp&&domain.IsInDomain(pa.M.CgalPoint())){
@@ -1347,6 +1433,9 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	int timing_total = (total_steps_est>0)? std::min(10,total_steps_est) : 0;
 	double total_step_time = 0.0;
 	double cumulative_mineral_volume_change = 0.0;
+	std::map<int,double> cumulative_segment_total_mineral_volume_change;
+	std::map<int,double> cumulative_segment_calcite_volume_change;
+	std::map<int,double> cumulative_segment_gypsum_volume_change;
 	std::set<int> zero_aperture_logged;
 	// Modified by Wenyu on 2026/1/13: loop over reaction time steps
 	{
@@ -1402,6 +1491,8 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 		bool any_active = false;
 		bool rebuild_needed = false;
 		std::map<int,double> step_mineral_volume_change;
+		std::map<int,double> step_calcite_volume_change;
+		std::map<int,double> step_gypsum_volume_change;
 		std::vector<int> ready_indices;
 		for (int i=0;i<nb_part;i++){
 			if (part_vect[i].t==-1){continue;}
@@ -1487,6 +1578,7 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 							pa.particle_age = 0.0;
 							pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
 							pa.representative_volume = ComputeParticleRepresentativeVolumeAtInjection(net_mesh_modified,mesh_ids[i],particle_time_share);
+							InitializeParticleChemistryState(pa,pa.representative_volume);
 							Initial_Position_Particles[pa.no] = pa.M;
 							idx++;
 						}
@@ -1507,7 +1599,8 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 			if (pa.t>t_current+EPSILON){continue;}
 			any_active = true;
 			std::map<int,double> moved_distances;
-			if (!particle_displacement_step(pa,dt_step,moved_distances,step_mineral_volume_change)){return false;}
+			if (!particle_displacement_step(pa,dt_step,moved_distances,step_mineral_volume_change,
+				step_calcite_volume_change,step_gypsum_volume_change)){return false;}
 			if (pa.t!=-1 && domain.on_output_limit(pa.M)){
 				if (std::isfinite(pa.t)){
 					arrival_times[pa.no]=pa.t;
@@ -1539,6 +1632,17 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 		for (std::map<int,double>::iterator it= step_mineral_volume_change.begin(); it!=step_mineral_volume_change.end(); it++){
 			if (std::isfinite(it->second)){
 				step_total_mineral_volume_change += it->second;
+				cumulative_segment_total_mineral_volume_change[it->first] += it->second;
+			}
+		}
+		for (std::map<int,double>::iterator it= step_calcite_volume_change.begin(); it!=step_calcite_volume_change.end(); it++){
+			if (std::isfinite(it->second)){
+				cumulative_segment_calcite_volume_change[it->first] += it->second;
+			}
+		}
+		for (std::map<int,double>::iterator it= step_gypsum_volume_change.begin(); it!=step_gypsum_volume_change.end(); it++){
+			if (std::isfinite(it->second)){
+				cumulative_segment_gypsum_volume_change[it->first] += it->second;
 			}
 		}
 		cumulative_mineral_volume_change += step_total_mineral_volume_change;
@@ -1696,6 +1800,16 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 				}
 			}
 		}
+	}
+	if (IsCoScalingModeEnabled()){
+		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_calcite_volume_change.csv",
+			cumulative_segment_calcite_volume_change);
+		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_gypsum_volume_change.csv",
+			cumulative_segment_gypsum_volume_change);
+		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_total_mineral_volume_change.csv",
+			cumulative_segment_total_mineral_volume_change);
+		WriteParticleChemistryStateSnapshotsCSV(param_full.code_path+"/Output/particle_chemistry_state_snapshots.csv",
+			part_vect);
 	}
 	cout << "Timing total for all steps: " << total_step_time << " s" << endl;
 	return true;

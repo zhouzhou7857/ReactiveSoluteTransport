@@ -1,0 +1,56 @@
+Calcite–Gypsum co-scaling workflow for ReactiveSoluteTransport V5-final:
+
+1. Define chemistry control ratio:
+      R = Alkalinity / C_SO4
+
+2. Choose 10 log-spaced R values over the desired chemistry range.
+
+3. For each R:
+   - Keep V_ref fixed as the reference or total injected water volume.
+   - Keep A_ref fixed as the fracture reactive surface area.
+   - Set Ca, SO4, and Alkalinity = R * SO4 in PHREEQC.
+   - Run PHREEQC batch precipitation for Calcite and Gypsum.
+   - Extract cumulative mole transfer vs time for both minerals.
+   - Convert moles to signed mineral volumes:
+         precipitation = negative volume
+         F_calcite(t,R) <= 0
+         F_gypsum(t,R) <= 0
+
+4. Fit each mineral curve with:
+      F_m(t,R) =
+          Pinf_m(R) * [
+              1
+              - w_m(R)*(1+a10_m(R)*t)^(-1/9)
+              - (1-w_m(R))*(1+a2_m(R)*t)^(-1)
+          ]
+
+5. Save one response-surface CSV:
+      R,calcite_Pinf,calcite_w,calcite_a10,calcite_a2,
+        gypsum_Pinf,gypsum_w,gypsum_a10,gypsum_a2
+
+6. Run PT code with:
+      RST_CHEM_MODE=coscaling_response_surface
+      RST_COSCALE_TABLE=<path_to_csv>
+      RST_INIT_CA_MOL_PER_M3=<value>
+      RST_INIT_ALK_MOL_PER_M3=<value>
+      RST_INIT_SO4_MOL_PER_M3=<value>
+
+7. During particle transport:
+   - Particle carries Ca, alkalinity, and sulfate moles.
+   - Compute current R = alkalinity / sulfate.
+   - Interpolate F_calcite(t,R) and F_gypsum(t,R).
+   - Compute mineral increments:
+         dV_calcite = [F_calcite(t_end,R)-F_calcite(t_start,R)] * Vp/Vref
+         dV_gypsum  = [F_gypsum(t_end,R)-F_gypsum(t_start,R)] * Vp/Vref
+   - Update particle Ca, alkalinity, and sulfate by stoichiometry.
+   - Accumulate calcite, gypsum, and total mineral volume on each segment.
+   - Update aperture using total dV.
+
+8. Save outputs:
+   - calcite volume change by segment
+   - gypsum volume change by segment
+   - total mineral volume change
+   - aperture evolution
+   - particle chemistry states
+   - response-surface summary
+   - plots of mineral-specific precipitation and aperture reduction.

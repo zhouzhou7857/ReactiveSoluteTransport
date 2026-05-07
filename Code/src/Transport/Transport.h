@@ -86,11 +86,14 @@ public:
 	std::vector<Particle> Particles_Injection(int option_injection=0);
 	bool infinite_matrix_displacement(Particle&);
 	bool finite_matrix_displacement(Particle&);
-	bool infinite_matrix_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&);
-	bool finite_matrix_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&);
+	bool infinite_matrix_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&,
+			std::map<int,double>&,std::map<int,double>&);
+	bool finite_matrix_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&,
+			std::map<int,double>&,std::map<int,double>&);
 	void WriteInitialDiagnosticsOnly();
 	bool particle_displacement(Particle&);
-	bool particle_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&);
+	bool particle_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&,
+			std::map<int,double>&,std::map<int,double>&);
 	bool Particles_Transport(std::map<int,double>&,int option_injection=0);
 	void RecordPositions(double,const std::vector<Particle>&);
 	void WritePositionSnapshotsCSV(const std::string&) const;
