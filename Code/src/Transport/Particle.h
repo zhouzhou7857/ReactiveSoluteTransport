@@ -28,6 +28,10 @@ public:
 	double t_in_fract; // total time (advection+diffusion) that the particle already spent in the current fracture (since its last entrance in the fracture)
 	double reactive_concentration; // deprecated / inactive legacy chemistry state
 	double representative_volume; // particle parcel weight proxy assigned at injection
+	double ca_moles; // particle-carried calcium moles for co-scaling chemistry
+	double alkalinity_moles; // particle-carried alkalinity/carbonate proxy moles
+	double sulfate_moles; // particle-carried sulfate moles
+	double chemistry_R; // alkalinity/sulfate ratio carried by the particle
 public:
 	Particle();
 	virtual ~Particle();

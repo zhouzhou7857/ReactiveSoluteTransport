@@ -22,5 +22,9 @@ Particle::Particle(){
 	t_in_fract_prev = 0.0;// 2026/1/2 by Wenyu, time spent in the fracture at the previous step
 	reactive_concentration = 0.0;
 	representative_volume = 0.0;
+	ca_moles = 0.0;
+	alkalinity_moles = 0.0;
+	sulfate_moles = 0.0;
+	chemistry_R = 0.0;
 }
 Particle::~Particle(){}

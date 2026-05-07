@@ -7,7 +7,13 @@
 
 #include "Chemistry.h"
 #include "../Utilitaries/Constantes.h"
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
 #include <cmath>
+#include <map>
+#include <sstream>
 
 using namespace std;
 
@@ -33,6 +39,17 @@ bool USE_RATIONAL_PRECIPITATION_LAW = false;
 bool USE_VP_WIDTH_CORRECTION = false;
 bool USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR = false;
 bool CHEMISTRY_DEBUG_LOGGING = false;
+bool USE_COSCALING_RESPONSE_SURFACE = false;
+double INITIAL_CA_CONC_MOL_PER_M3 = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
+double INITIAL_ALK_CONC_MOL_PER_M3 = DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3;
+double INITIAL_SO4_CONC_MOL_PER_M3 = DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3;
+double CALCITE_MOLAR_VOLUME = DEFAULT_CALCITE_MOLAR_VOLUME;
+double GYPSUM_MOLAR_VOLUME = DEFAULT_GYPSUM_MOLAR_VOLUME;
+
+static const double R_EPS = 1.0E-30;
+static std::vector<CoScalingSurfaceRow> COSCALING_RESPONSE_SURFACE;
+static bool COSCALING_WARNED_R_LOW = false;
+static bool COSCALING_WARNED_R_HIGH = false;
 
 // Current chemistry core:
 // the active path uses particle age and a fixed PHREEQC-derived cumulative
@@ -112,6 +129,15 @@ void ResetChemistryParametersToDefaults()
 	USE_VP_WIDTH_CORRECTION = false;
 	USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR = false;
 	CHEMISTRY_DEBUG_LOGGING = false;
+	USE_COSCALING_RESPONSE_SURFACE = false;
+	INITIAL_CA_CONC_MOL_PER_M3 = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
+	INITIAL_ALK_CONC_MOL_PER_M3 = DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3;
+	INITIAL_SO4_CONC_MOL_PER_M3 = DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3;
+	CALCITE_MOLAR_VOLUME = DEFAULT_CALCITE_MOLAR_VOLUME;
+	GYPSUM_MOLAR_VOLUME = DEFAULT_GYPSUM_MOLAR_VOLUME;
+	COSCALING_RESPONSE_SURFACE.clear();
+	COSCALING_WARNED_R_LOW = false;
+	COSCALING_WARNED_R_HIGH = false;
 }
 
 void ConfigureChemistryParameters(double initial_concentration,double concentration_decay,
@@ -180,6 +206,445 @@ void ConfigureEffectiveDiffusionHeightFactor(bool enable_factor,double diffusion
 	if (diffusion_time>=0.0){
 		EFFECTIVE_DIFFUSION_TIME = diffusion_time;
 	}
+}
+
+void ConfigureCoScalingInitialConcentrations(double ca_conc,double alk_conc,double so4_conc)
+{
+	INITIAL_CA_CONC_MOL_PER_M3 = std::max(0.0,ca_conc);
+	INITIAL_ALK_CONC_MOL_PER_M3 = std::max(0.0,alk_conc);
+	INITIAL_SO4_CONC_MOL_PER_M3 = std::max(0.0,so4_conc);
+}
+
+void ConfigureCoScalingMolarVolumes(double calcite_molar_volume,double gypsum_molar_volume)
+{
+	if (calcite_molar_volume>0.0){CALCITE_MOLAR_VOLUME = calcite_molar_volume;}
+	if (gypsum_molar_volume>0.0){GYPSUM_MOLAR_VOLUME = gypsum_molar_volume;}
+}
+
+void EnableCoScalingResponseSurfaceMode(bool enable)
+{
+	USE_COSCALING_RESPONSE_SURFACE = enable;
+}
+
+bool IsCoScalingModeEnabled()
+{
+	return USE_COSCALING_RESPONSE_SURFACE;
+}
+
+static std::string Trim(const std::string& text)
+{
+	size_t first = text.find_first_not_of(" \t\r\n");
+	if (first==std::string::npos){return "";}
+	size_t last = text.find_last_not_of(" \t\r\n");
+	return text.substr(first,last-first+1);
+}
+
+static std::vector<std::string> SplitCSVLine(const std::string& line)
+{
+	std::vector<std::string> fields;
+	std::string field;
+	std::stringstream ss(line);
+	while (std::getline(ss,field,',')){
+		fields.push_back(Trim(field));
+	}
+	return fields;
+}
+
+static bool ParseFiniteDouble(const std::string& text,double& value)
+{
+	char* end_ptr = NULL;
+	const char* c_text = text.c_str();
+	double parsed = std::strtod(c_text,&end_ptr);
+	if (end_ptr==c_text || (end_ptr!=NULL && *end_ptr!='\0') || !std::isfinite(parsed)){
+		return false;
+	}
+	value = parsed;
+	return true;
+}
+
+static bool ReadCSVValue(const std::vector<std::string>& fields,
+                         const std::map<std::string,int>& header_index,
+                         const std::string& name,int line_no,double& value)
+{
+	std::map<std::string,int>::const_iterator it = header_index.find(name);
+	if (it==header_index.end()){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: missing CSV column " << name << endl;
+		return false;
+	}
+	int index = it->second;
+	if (index<0 || index>=(int)fields.size()){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: missing value for column "
+		     << name << " at line " << line_no << endl;
+		return false;
+	}
+	if (!ParseFiniteDouble(fields[index],value)){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: invalid numeric value for column "
+		     << name << " at line " << line_no << ": " << fields[index] << endl;
+		return false;
+	}
+	return true;
+}
+
+bool LoadCoScalingResponseSurfaceCSV(const std::string& path)
+{
+	std::ifstream input(path.c_str());
+	if (!input.is_open()){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: cannot open " << path << endl;
+		return false;
+	}
+	std::string header_line;
+	if (!std::getline(input,header_line)){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: empty CSV file " << path << endl;
+		return false;
+	}
+	std::vector<std::string> headers = SplitCSVLine(header_line);
+	std::map<std::string,int> header_index;
+	for (size_t i=0;i<headers.size();i++){
+		header_index[headers[i]] = (int)i;
+	}
+	const char* required_columns[] = {
+		"R",
+		"calcite_Pinf","calcite_w","calcite_a10","calcite_a2",
+		"gypsum_Pinf","gypsum_w","gypsum_a10","gypsum_a2"
+	};
+	for (size_t i=0;i<sizeof(required_columns)/sizeof(required_columns[0]);i++){
+		if (header_index.find(required_columns[i])==header_index.end()){
+			cout << "ERROR in LoadCoScalingResponseSurfaceCSV: missing CSV column "
+			     << required_columns[i] << endl;
+			return false;
+		}
+	}
+
+	std::vector<CoScalingSurfaceRow> rows;
+	std::string line;
+	int line_no = 1;
+	while (std::getline(input,line)){
+		line_no++;
+		if (Trim(line).empty()){continue;}
+		std::vector<std::string> fields = SplitCSVLine(line);
+		CoScalingSurfaceRow row;
+		if (!ReadCSVValue(fields,header_index,"R",line_no,row.R) ||
+		    !ReadCSVValue(fields,header_index,"calcite_Pinf",line_no,row.calcite_Pinf) ||
+		    !ReadCSVValue(fields,header_index,"calcite_w",line_no,row.calcite_w) ||
+		    !ReadCSVValue(fields,header_index,"calcite_a10",line_no,row.calcite_a10) ||
+		    !ReadCSVValue(fields,header_index,"calcite_a2",line_no,row.calcite_a2) ||
+		    !ReadCSVValue(fields,header_index,"gypsum_Pinf",line_no,row.gypsum_Pinf) ||
+		    !ReadCSVValue(fields,header_index,"gypsum_w",line_no,row.gypsum_w) ||
+		    !ReadCSVValue(fields,header_index,"gypsum_a10",line_no,row.gypsum_a10) ||
+		    !ReadCSVValue(fields,header_index,"gypsum_a2",line_no,row.gypsum_a2)){
+			return false;
+		}
+		if (row.R<=0.0){
+			cout << "ERROR in LoadCoScalingResponseSurfaceCSV: R must be positive at line "
+			     << line_no << endl;
+			return false;
+		}
+		if (row.calcite_a10<0.0 || row.calcite_a2<0.0 ||
+		    row.gypsum_a10<0.0 || row.gypsum_a2<0.0){
+			cout << "ERROR in LoadCoScalingResponseSurfaceCSV: a10 and a2 must be >= 0 at line "
+			     << line_no << endl;
+			return false;
+		}
+		if (row.calcite_Pinf>0.0){
+			cout << "WARNING in LoadCoScalingResponseSurfaceCSV: calcite_Pinf is positive at line "
+			     << line_no << " (positive denotes dissolution in code convention)" << endl;
+		}
+		if (row.gypsum_Pinf>0.0){
+			cout << "WARNING in LoadCoScalingResponseSurfaceCSV: gypsum_Pinf is positive at line "
+			     << line_no << " (positive denotes dissolution in code convention)" << endl;
+		}
+		row.calcite_w = std::max(0.0,std::min(1.0,row.calcite_w));
+		row.gypsum_w = std::max(0.0,std::min(1.0,row.gypsum_w));
+		if (!rows.empty() && row.R<=rows.back().R){
+			cout << "ERROR in LoadCoScalingResponseSurfaceCSV: R values must be strictly sorted ascending; line "
+			     << line_no << " has R=" << row.R << " after R=" << rows.back().R << endl;
+			return false;
+		}
+		rows.push_back(row);
+	}
+	if (rows.size()<2){
+		cout << "ERROR in LoadCoScalingResponseSurfaceCSV: response surface must contain at least 2 R rows" << endl;
+		return false;
+	}
+	COSCALING_RESPONSE_SURFACE = rows;
+	COSCALING_WARNED_R_LOW = false;
+	COSCALING_WARNED_R_HIGH = false;
+	cout << "Loaded co-scaling response surface: rows=" << rows.size()
+	     << " R_min=" << rows.front().R
+	     << " R_max=" << rows.back().R << endl;
+	return true;
+}
+
+int GetCoScalingResponseSurfaceRowCount()
+{
+	return (int)COSCALING_RESPONSE_SURFACE.size();
+}
+
+double GetCoScalingResponseSurfaceMinR()
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	return COSCALING_RESPONSE_SURFACE.front().R;
+}
+
+double GetCoScalingResponseSurfaceMaxR()
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	return COSCALING_RESPONSE_SURFACE.back().R;
+}
+
+bool GetCoScalingResponseSurfaceRow(int index,CoScalingSurfaceRow& row)
+{
+	if (index<0 || index>=(int)COSCALING_RESPONSE_SURFACE.size()){return false;}
+	row = COSCALING_RESPONSE_SURFACE[(size_t)index];
+	return true;
+}
+
+static double ClampResponseSurfaceR(double R)
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return std::max(R,R_EPS);}
+	double positive_R = std::max(R,R_EPS);
+	double min_R = COSCALING_RESPONSE_SURFACE.front().R;
+	double max_R = COSCALING_RESPONSE_SURFACE.back().R;
+	if (positive_R<min_R){
+		if (!COSCALING_WARNED_R_LOW){
+			cout << "WARNING in co-scaling chemistry: R=" << positive_R
+			     << " is below response surface range; clamping to " << min_R << endl;
+			COSCALING_WARNED_R_LOW = true;
+		}
+		return min_R;
+	}
+	if (positive_R>max_R){
+		if (!COSCALING_WARNED_R_HIGH){
+			cout << "WARNING in co-scaling chemistry: R=" << positive_R
+			     << " is above response surface range; clamping to " << max_R << endl;
+			COSCALING_WARNED_R_HIGH = true;
+		}
+		return max_R;
+	}
+	return positive_R;
+}
+
+static size_t FindInterpolationLowerIndex(double R)
+{
+	if (COSCALING_RESPONSE_SURFACE.size()<2){return 0;}
+	double clamped_R = ClampResponseSurfaceR(R);
+	if (clamped_R<=COSCALING_RESPONSE_SURFACE.front().R){return 0;}
+	for (size_t i=0;i+1<COSCALING_RESPONSE_SURFACE.size();i++){
+		if (clamped_R>=COSCALING_RESPONSE_SURFACE[i].R &&
+		    clamped_R<=COSCALING_RESPONSE_SURFACE[i+1].R){
+			return i;
+		}
+	}
+	return COSCALING_RESPONSE_SURFACE.size()-2;
+}
+
+static double InterpolationFractionLogR(double R,size_t lower_index)
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	double clamped_R = ClampResponseSurfaceR(R);
+	const CoScalingSurfaceRow& lo = COSCALING_RESPONSE_SURFACE[lower_index];
+	const CoScalingSurfaceRow& hi = COSCALING_RESPONSE_SURFACE[lower_index+1];
+	double x = std::log(clamped_R);
+	double x0 = std::log(std::max(lo.R,R_EPS));
+	double x1 = std::log(std::max(hi.R,R_EPS));
+	if (x1==x0){return 0.0;}
+	return std::max(0.0,std::min(1.0,(x-x0)/(x1-x0)));
+}
+
+double InterpolateLogLinearParameter(const std::vector<CoScalingSurfaceRow>& rows,double R,
+		double CoScalingSurfaceRow::*parameter_member)
+{
+	if (rows.empty()){return 0.0;}
+	if (rows.size()==1){return std::max(0.0,rows[0].*parameter_member);}
+	double positive_R = std::max(R,R_EPS);
+	double min_R = rows.front().R;
+	double max_R = rows.back().R;
+	double clamped_R = std::min(std::max(positive_R,min_R),max_R);
+	size_t lower_index = 0;
+	for (size_t i=0;i+1<rows.size();i++){
+		if (clamped_R>=rows[i].R && clamped_R<=rows[i+1].R){
+			lower_index = i;
+			break;
+		}
+	}
+	const CoScalingSurfaceRow& lo = rows[lower_index];
+	const CoScalingSurfaceRow& hi = rows[lower_index+1];
+	double y0 = std::max(0.0,lo.*parameter_member);
+	double y1 = std::max(0.0,hi.*parameter_member);
+	if (y0==0.0 && y1==0.0){return 0.0;}
+	y0 = std::max(y0,R_EPS);
+	y1 = std::max(y1,R_EPS);
+	double x = std::log(clamped_R);
+	double x0 = std::log(std::max(lo.R,R_EPS));
+	double x1 = std::log(std::max(hi.R,R_EPS));
+	double f = (x1==x0)? 0.0 : std::max(0.0,std::min(1.0,(x-x0)/(x1-x0)));
+	return std::exp(std::log(y0) + f*(std::log(y1)-std::log(y0)));
+}
+
+static double InterpolateLinearParameter(double R,double CoScalingSurfaceRow::*parameter_member)
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	if (COSCALING_RESPONSE_SURFACE.size()==1){return COSCALING_RESPONSE_SURFACE[0].*parameter_member;}
+	size_t lower_index = FindInterpolationLowerIndex(R);
+	double f = InterpolationFractionLogR(R,lower_index);
+	const CoScalingSurfaceRow& lo = COSCALING_RESPONSE_SURFACE[lower_index];
+	const CoScalingSurfaceRow& hi = COSCALING_RESPONSE_SURFACE[lower_index+1];
+	return (lo.*parameter_member) + f*((hi.*parameter_member)-(lo.*parameter_member));
+}
+
+static double InterpolateSignedPinf(double R,double CoScalingSurfaceRow::*parameter_member)
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	if (COSCALING_RESPONSE_SURFACE.size()==1){return COSCALING_RESPONSE_SURFACE[0].*parameter_member;}
+	size_t lower_index = FindInterpolationLowerIndex(R);
+	double f = InterpolationFractionLogR(R,lower_index);
+	const CoScalingSurfaceRow& lo = COSCALING_RESPONSE_SURFACE[lower_index];
+	const CoScalingSurfaceRow& hi = COSCALING_RESPONSE_SURFACE[lower_index+1];
+	double p0 = lo.*parameter_member;
+	double p1 = hi.*parameter_member;
+	double sign = (p0<0.0 || p1<0.0)? -1.0 : 1.0;
+	double y0 = std::fabs(p0);
+	double y1 = std::fabs(p1);
+	if (y0==0.0 && y1==0.0){return 0.0;}
+	y0 = std::max(y0,R_EPS);
+	y1 = std::max(y1,R_EPS);
+	double magnitude = std::exp(std::log(y0) + f*(std::log(y1)-std::log(y0)));
+	return sign*magnitude;
+}
+
+double EvaluateRationalMineralLaw(double t,double Pinf,double w,double a10,double a2)
+{
+	if (t<=0.0){return 0.0;}
+	double t_nonnegative = std::max(0.0,t);
+	double w_clamped = std::max(0.0,std::min(1.0,w));
+	double high_order = std::pow(1.0 + std::max(0.0,a10)*t_nonnegative,-1.0/9.0);
+	double low_order = 1.0/(1.0 + std::max(0.0,a2)*t_nonnegative);
+	double bracket = 1.0 - w_clamped*high_order - (1.0 - w_clamped)*low_order;
+	return Pinf*bracket;
+}
+
+double GetCumulativeMineralVolumeChangeForMineral(const std::string& mineral_name,double t,double R)
+{
+	if (COSCALING_RESPONSE_SURFACE.empty()){return 0.0;}
+	double Pinf = 0.0;
+	double w = 0.0;
+	double a10 = 0.0;
+	double a2 = 0.0;
+	if (mineral_name=="calcite"){
+		Pinf = InterpolateSignedPinf(R,&CoScalingSurfaceRow::calcite_Pinf);
+		w = InterpolateLinearParameter(R,&CoScalingSurfaceRow::calcite_w);
+		a10 = InterpolateLogLinearParameter(COSCALING_RESPONSE_SURFACE,R,&CoScalingSurfaceRow::calcite_a10);
+		a2 = InterpolateLogLinearParameter(COSCALING_RESPONSE_SURFACE,R,&CoScalingSurfaceRow::calcite_a2);
+	}
+	else if (mineral_name=="gypsum"){
+		Pinf = InterpolateSignedPinf(R,&CoScalingSurfaceRow::gypsum_Pinf);
+		w = InterpolateLinearParameter(R,&CoScalingSurfaceRow::gypsum_w);
+		a10 = InterpolateLogLinearParameter(COSCALING_RESPONSE_SURFACE,R,&CoScalingSurfaceRow::gypsum_a10);
+		a2 = InterpolateLogLinearParameter(COSCALING_RESPONSE_SURFACE,R,&CoScalingSurfaceRow::gypsum_a2);
+	}
+	else{
+		cout << "WARNING in GetCumulativeMineralVolumeChangeForMineral: unknown mineral "
+		     << mineral_name << endl;
+		return 0.0;
+	}
+	return EvaluateRationalMineralLaw(t,Pinf,w,a10,a2);
+}
+
+double GetInitialParticleChemistryR(double representative_volume)
+{
+	double alkalinity_moles = INITIAL_ALK_CONC_MOL_PER_M3*std::max(0.0,representative_volume);
+	double sulfate_moles = INITIAL_SO4_CONC_MOL_PER_M3*std::max(0.0,representative_volume);
+	return alkalinity_moles/std::max(sulfate_moles,R_EPS);
+}
+
+MultiMineralVolumeChange ComputeCoScalingParticleSegmentMineralVolumeChange(
+		double t_particle_start,double t_particle_end,
+		double particle_representative_volume,double aperture_height,
+		double& ca_moles,double& alkalinity_moles,double& sulfate_moles,
+		double& chemistry_R)
+{
+	MultiMineralVolumeChange result;
+	if (!IsCoScalingModeEnabled() || COSCALING_RESPONSE_SURFACE.empty()){
+		return result;
+	}
+	double t_start = std::max(0.0,t_particle_start);
+	double t_end = std::max(t_start,t_particle_end);
+	double R = alkalinity_moles/std::max(sulfate_moles,R_EPS);
+	double R_used = ClampResponseSurfaceR(R);
+	double Fc0 = GetCumulativeMineralVolumeChangeForMineral("calcite",t_start,R_used);
+	double Fc1 = GetCumulativeMineralVolumeChangeForMineral("calcite",t_end,R_used);
+	double Fg0 = GetCumulativeMineralVolumeChangeForMineral("gypsum",t_start,R_used);
+	double Fg1 = GetCumulativeMineralVolumeChangeForMineral("gypsum",t_end,R_used);
+	double scale = ComputeParticleVolumeScalingFactor(particle_representative_volume,aperture_height);
+	double dV_calcite = (Fc1-Fc0)*scale;
+	double dV_gypsum = (Fg1-Fg0)*scale;
+
+	double n_calcite_precip = std::max(0.0,-dV_calcite/std::max(CALCITE_MOLAR_VOLUME,R_EPS));
+	double n_gypsum_precip = std::max(0.0,-dV_gypsum/std::max(GYPSUM_MOLAR_VOLUME,R_EPS));
+	double ca_requested = n_calcite_precip+n_gypsum_precip;
+	double alk_requested = n_calcite_precip;
+	double so4_requested = n_gypsum_precip;
+	double factor = 1.0;
+	if (ca_requested>0.0){factor = std::min(factor,std::max(0.0,ca_moles)/std::max(ca_requested,R_EPS));}
+	if (alk_requested>0.0){factor = std::min(factor,std::max(0.0,alkalinity_moles)/std::max(alk_requested,R_EPS));}
+	if (so4_requested>0.0){factor = std::min(factor,std::max(0.0,sulfate_moles)/std::max(so4_requested,R_EPS));}
+	factor = std::max(0.0,std::min(1.0,factor));
+
+	dV_calcite *= factor;
+	dV_gypsum *= factor;
+	n_calcite_precip *= factor;
+	n_gypsum_precip *= factor;
+	double ca_consumed = n_calcite_precip+n_gypsum_precip;
+	double alkalinity_consumed = n_calcite_precip;
+	double sulfate_consumed = n_gypsum_precip;
+	ca_moles -= n_calcite_precip+n_gypsum_precip;
+	alkalinity_moles -= n_calcite_precip;
+	sulfate_moles -= n_gypsum_precip;
+	ca_moles = std::max(0.0,ca_moles);
+	alkalinity_moles = std::max(0.0,alkalinity_moles);
+	sulfate_moles = std::max(0.0,sulfate_moles);
+	chemistry_R = alkalinity_moles/std::max(sulfate_moles,R_EPS);
+	if (CHEMISTRY_DEBUG_LOGGING){
+		cout << "[coscale-consumption]"
+		     << " R_used=" << R_used
+		     << " ca_consumed=" << ca_consumed
+		     << " alkalinity_consumed=" << alkalinity_consumed
+		     << " sulfate_consumed=" << sulfate_consumed
+		     << " availability_factor=" << factor
+		     << " ca_remaining=" << ca_moles
+		     << " alkalinity_remaining=" << alkalinity_moles
+		     << " sulfate_remaining=" << sulfate_moles
+		     << " R_particle=" << chemistry_R << endl;
+	}
+
+	result.calcite_volume = dV_calcite;
+	result.gypsum_volume = dV_gypsum;
+	result.total_volume = dV_calcite+dV_gypsum;
+	result.R_used = R_used;
+	return result;
+}
+
+void WriteCoScalingResponseSurfaceSummary(const std::string& output_path)
+{
+	if (!IsCoScalingModeEnabled()){return;}
+	std::string file_name = output_path + "/Output/response_surface_loaded_summary.txt";
+	std::ofstream output(file_name.c_str(),std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WriteCoScalingResponseSurfaceSummary: cannot open "
+		     << file_name << endl;
+		return;
+	}
+	output << std::scientific;
+	output << "mode coscaling_response_surface" << endl;
+	output << "rows " << GetCoScalingResponseSurfaceRowCount() << endl;
+	output << "R_min " << GetCoScalingResponseSurfaceMinR() << endl;
+	output << "R_max " << GetCoScalingResponseSurfaceMaxR() << endl;
+	output << "initial_Ca_mol_per_m3 " << INITIAL_CA_CONC_MOL_PER_M3 << endl;
+	output << "initial_alkalinity_mol_per_m3 " << INITIAL_ALK_CONC_MOL_PER_M3 << endl;
+	output << "initial_SO4_mol_per_m3 " << INITIAL_SO4_CONC_MOL_PER_M3 << endl;
+	output << "calcite_molar_volume_m3_per_mol " << CALCITE_MOLAR_VOLUME << endl;
+	output << "gypsum_molar_volume_m3_per_mol " << GYPSUM_MOLAR_VOLUME << endl;
+	output.close();
 }
 
 // PHREEQC-derived chemistry functions.

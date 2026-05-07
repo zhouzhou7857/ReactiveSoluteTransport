@@ -66,7 +66,8 @@ static string ApplyChemistryModeFromEnvironment()
 	// same executable. The current gypsum precipitation benchmark uses
 	// RST_CHEM_MODE=rational_precipitation with a total-injection-volume Vref.
 	const char* chemistry_mode_env = std::getenv("RST_CHEM_MODE");
-	string chemistry_mode = (chemistry_mode_env==NULL)? "default" : string(chemistry_mode_env);
+	string chemistry_mode = (chemistry_mode_env==NULL)? "single_mineral" : string(chemistry_mode_env);
+	EnableCoScalingResponseSurfaceMode(false);
 	if (chemistry_mode=="gypsum_fast2"){
 		double slow_linear_rate = 0.0;
 		ReadEnvironmentDouble("RST_DELTA_V_L",slow_linear_rate);
@@ -106,10 +107,41 @@ static string ApplyChemistryModeFromEnvironment()
 		ReadEnvironmentDouble("RST_RATIONAL_A2",a2_rate);
 		ConfigureRationalPrecipitationLaw(pinf,weight,a10_rate,a2_rate);
 	}
-	else if (chemistry_mode!="default"){
+	else if (chemistry_mode=="coscaling_response_surface"){
+		double ca_conc = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
+		double alk_conc = DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3;
+		double so4_conc = DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3;
+		double calcite_molar_volume = DEFAULT_CALCITE_MOLAR_VOLUME;
+		double gypsum_molar_volume = DEFAULT_GYPSUM_MOLAR_VOLUME;
+		ReadEnvironmentDouble("RST_INIT_CA_MOL_PER_M3",ca_conc);
+		ReadEnvironmentDouble("RST_INIT_ALK_MOL_PER_M3",alk_conc);
+		ReadEnvironmentDouble("RST_INIT_SO4_MOL_PER_M3",so4_conc);
+		ReadEnvironmentDouble("RST_CALCITE_MOLAR_VOLUME",calcite_molar_volume);
+		ReadEnvironmentDouble("RST_GYPSUM_MOLAR_VOLUME",gypsum_molar_volume);
+		ConfigureCoScalingInitialConcentrations(ca_conc,alk_conc,so4_conc);
+		ConfigureCoScalingMolarVolumes(calcite_molar_volume,gypsum_molar_volume);
+		const char* table_env = std::getenv("RST_COSCALE_TABLE");
+		if (table_env==NULL || string(table_env).empty()){
+			cout << "ERROR in PERFORM.cpp: RST_COSCALE_TABLE is required when "
+			     << "RST_CHEM_MODE=coscaling_response_surface" << endl;
+			std::exit(EXIT_FAILURE);
+		}
+		if (!LoadCoScalingResponseSurfaceCSV(string(table_env))){
+			std::exit(EXIT_FAILURE);
+		}
+		EnableCoScalingResponseSurfaceMode(true);
+		if (ca_conc<=0.0 || alk_conc<=0.0 || so4_conc<=0.0){
+			cout << "WARNING in PERFORM.cpp: one or more co-scaling initial concentrations are <= 0; "
+			     << "particle-level availability caps may suppress precipitation" << endl;
+		}
+	}
+	else if (chemistry_mode!="single_mineral" && chemistry_mode!="default"){
 		cout << "WARNING in PERFORM.cpp: unknown RST_CHEM_MODE=" << chemistry_mode
 		     << ", using default chemistry law" << endl;
-		chemistry_mode = "default";
+		chemistry_mode = "single_mineral";
+	}
+	else{
+		chemistry_mode = "single_mineral";
 	}
 	double override_value = 0.0;
 	if (ReadEnvironmentDouble("RST_DELTA_V_VREF",override_value)){
@@ -164,7 +196,18 @@ int main(int argc, char **argv) {
 	cout << "simulation mode = " << param.simulation_mode << endl;
 	cout << "Chemistry mode = " << chemistry_mode << endl;
 	cout << "Active chemistry coupling: particle-age cumulative DeltaV law" << endl;
-	if (USE_RATIONAL_PRECIPITATION_LAW){
+	if (IsCoScalingModeEnabled()){
+		cout << "Chemistry DeltaV(t,R) = two-mineral calcite-gypsum response surface" << endl;
+		cout << "Co-scaling response surface rows=" << GetCoScalingResponseSurfaceRowCount()
+		     << " R_min=" << GetCoScalingResponseSurfaceMinR()
+		     << " R_max=" << GetCoScalingResponseSurfaceMaxR() << endl;
+		cout << "Co-scaling initial concentrations: Ca=" << INITIAL_CA_CONC_MOL_PER_M3
+		     << " alk=" << INITIAL_ALK_CONC_MOL_PER_M3
+		     << " SO4=" << INITIAL_SO4_CONC_MOL_PER_M3
+		     << " mol/m3, VM_calcite=" << CALCITE_MOLAR_VOLUME
+		     << " VM_gypsum=" << GYPSUM_MOLAR_VOLUME << endl;
+	}
+	else if (USE_RATIONAL_PRECIPITATION_LAW){
 		cout << "Chemistry DeltaV(t) = Pinf*(1-w*(1+a10*t)^(-1/9)-(1-w)*(1+a2*t)^(-1))" << endl;
 	}
 	else{
@@ -192,6 +235,7 @@ int main(int argc, char **argv) {
 	     << " decay=" << REACTIVE_CONCENTRATION_DECAY
 	     << " stoich=" << REACTIVE_TO_MINERAL_STOICH
 	     << " molar_volume=" << MINERAL_MOLAR_VOLUME << endl;
+	WriteCoScalingResponseSurfaceSummary(param.code_path);
 	cout << "Domain bounds: min(" << domain.min_pt.i << "," << domain.min_pt.j
 	     << "), max(" << domain.max_pt.i << "," << domain.max_pt.j << ")" << endl;
 
