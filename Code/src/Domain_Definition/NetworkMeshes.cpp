@@ -745,11 +745,15 @@ void NetworkMeshes::print_DFN_in_file_with_aperture_delta(Parameters param,const
 	ofstream output(file_name.c_str(),ofstream::out);
 	std::map<int,double> init_aperture;
 	for (size_t i=0;i<initial_mesh.meshes.size();i++){
-		init_aperture[initial_mesh.meshes[i].mesh_index]=initial_mesh.meshes[i].aperture;
+		int stable_index = initial_mesh.meshes[i].original_mesh_index;
+		if (stable_index<0){stable_index = initial_mesh.meshes[i].mesh_index;}
+		init_aperture[stable_index]=initial_mesh.meshes[i].aperture;
 	}
 	for (int i=0;i<meshes.size();i++){
 		double b_init = 0.0;
-		std::map<int,double>::iterator it = init_aperture.find(meshes[i].mesh_index);
+		int stable_index = meshes[i].original_mesh_index;
+		if (stable_index<0){stable_index = meshes[i].mesh_index;}
+		std::map<int,double>::iterator it = init_aperture.find(stable_index);
 		if (it!=init_aperture.end()){b_init = it->second;}
 		double delta_b = meshes[i].aperture - b_init;
 		output << meshes[i].p_ori.p.x() << " " << meshes[i].p_ori.p.y() << " "

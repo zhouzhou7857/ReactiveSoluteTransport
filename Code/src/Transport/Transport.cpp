@@ -166,6 +166,19 @@ static void WriteInitialTransportDiagnostics(const InitialTransportDiagnostics& 
 	output << "particle_time_share " << diag.particle_time_share << endl;
 	output << "fracture_volume " << diag.active_total_volume << endl;
 	output << "particle_volume " << diag.global_particle_volume << endl;
+	output << "active_mesh_count " << diag.active_mesh_count << endl;
+	output << "inlet_mesh_count " << diag.inlet_mesh_count << endl;
+	output << "active_total_length " << diag.active_total_length << endl;
+	output << "inlet_total_length " << diag.inlet_total_length << endl;
+	output << "inlet_total_volume " << diag.inlet_total_volume << endl;
+	output << "min_velocity " << diag.min_velocity << endl;
+	output << "max_velocity " << diag.max_velocity << endl;
+	output << "length_weighted_mean_velocity " << diag.length_weighted_mean_velocity << endl;
+	output << "inlet_flux_total " << diag.inlet_flux_total << endl;
+	output << "min_inlet_particle_volume " << diag.min_inlet_particle_volume << endl;
+	output << "max_inlet_particle_volume " << diag.max_inlet_particle_volume << endl;
+	output << "estimated_inlet_residence_time " << diag.estimated_inlet_residence_time << endl;
+	output << "estimated_domain_crossing_time " << diag.estimated_domain_crossing_time << endl;
 	output << "estimated_particle_residence_time " << diag.estimated_network_residence_time << endl;
 	output.close();
 }
@@ -1320,6 +1333,10 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	double next_output_time = 0.0;
 	RecordPositions(0.0,part_vect);
 	WriteDFNSnapshot(net_mesh_modified,param_full.code_path,0,0.0);
+	std::ofstream mineral_volume_output((param_full.code_path+"/Output/mineral_volume_timeseries.csv").c_str(),std::ofstream::out);
+	mineral_volume_output << std::setprecision(16)
+	                      << "time_s,step_mineral_volume_change_m3,cumulative_mineral_volume_change_m3,precipitated_volume_m3" << endl
+	                      << 0.0 << "," << 0.0 << "," << 0.0 << "," << 0.0 << endl;
 	next_output_time += output_interval;
 	int max_output_steps = (output_interval>0.0)? (int)floor(num_param.t_injection/output_interval)+1 : 0;
 	int recorded_steps = 1;
@@ -1329,6 +1346,7 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	int timing_prints = 0;
 	int timing_total = (total_steps_est>0)? std::min(10,total_steps_est) : 0;
 	double total_step_time = 0.0;
+	double cumulative_mineral_volume_change = 0.0;
 	std::set<int> zero_aperture_logged;
 	// Modified by Wenyu on 2026/1/13: loop over reaction time steps
 	{
@@ -1517,9 +1535,24 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 			ApplyAccumulatedGeometryChange(net_mesh_modified,mesh_id,total_mineral_volume_change,
 				rebuild_needed,zero_aperture_logged);
 		}
+		double step_total_mineral_volume_change = 0.0;
+		for (std::map<int,double>::iterator it= step_mineral_volume_change.begin(); it!=step_mineral_volume_change.end(); it++){
+			if (std::isfinite(it->second)){
+				step_total_mineral_volume_change += it->second;
+			}
+		}
+		cumulative_mineral_volume_change += step_total_mineral_volume_change;
 
 		t_current += dt_step;
 		step_index++;
+		if (mineral_volume_output.is_open()){
+			double precipitated_volume = std::max(-cumulative_mineral_volume_change,0.0);
+			mineral_volume_output << std::setprecision(16)
+			                      << t_current << ","
+			                      << step_total_mineral_volume_change << ","
+			                      << cumulative_mineral_volume_change << ","
+			                      << precipitated_volume << endl;
+		}
 		if (t_current+EPSILON >= next_output_time && recorded_steps<max_output_steps){
 			RecordPositions(t_current,part_vect);
 			WriteDFNSnapshot(net_mesh_modified,param_full.code_path,recorded_steps,t_current);

@@ -20,143 +20,231 @@
 
 ## 2. 当前模块的设计目标
 
-当前 chemistry 模块不再把主路径建立在“粒子浓度一阶衰减再换算 aperture”上，而是采用一个更直接的 PHREEQC 标定体积律：
+当前 chemistry 模块不再把主路径建立在“粒子浓度一阶衰减再换算 aperture”上，而是采用 PHREEQC 标定的累计矿物体积律：
 
-1. 给定参考累计矿物体积变化 `DeltaV_ref(t)`
-2. 用粒子的年龄区间 `t_start -> t_end` 计算本时间段的体积增量
-3. 用 `V_particle / Vref` 把参考 parcel 的体积变化缩放到当前粒子
-4. 可选再乘以几何相关修正因子
-5. 把矿物体积变化转换为 segment aperture 变化
+1. 给定参考累计矿物体积变化 `F_ref(t)`；
+2. 用粒子的年龄区间 `t_start -> t_end` 计算本时间段的体积增量；
+3. 用 `V_particle / Vref` 把参考体积变化缩放到当前粒子；
+4. 可选再乘以几何相关修正因子；
+5. 把矿物体积变化转换为 segment aperture 变化。
 
-因此，这一模块当前更准确地说是：
+因此，当前模块更准确地说是：
 
-`粒子年龄驱动的 DeltaV 累积律 + 体积缩放 + 几何反馈`
+```text
+粒子年龄驱动的 F_ref(t) 累积律 + 粒子体积缩放 + aperture 几何反馈
+```
 
-## 3. 当前实现的核心思想
-
-### 3.1 粒子代表体积
+## 3. 粒子中的 Chemistry 状态
 
 在 [Particle.h](/home/zhouw/Documents/Codes/ReactiveSoluteTransport/Code/src/Transport/Particle.h) 中，每个粒子包含：
 
 - `representative_volume`
 - `particle_age`
+- `reactive_concentration`
 
 其中：
 
-- `representative_volume` 表示该数值粒子所代表的真实流体体积
-- `particle_age` 表示该粒子已经经历的累计反应时间
+- `representative_volume` 是当前活跃路径使用的粒子代表流体体积；
+- `particle_age` 是当前活跃路径使用的累计反应时间；
+- `reactive_concentration` 是旧浓度衰减路径保留字段，当前主路径不使用。
 
-### 3.2 参考累计体积律
+粒子注入时会重置 `particle_age=0`，并通过入口通量计算 `representative_volume`。
 
-当前活跃函数在 [Chemistry.cpp](/home/zhouw/Documents/Codes/ReactiveSoluteTransport/Code/src/Chemistry/Chemistry.cpp) 中由
+## 4. 参考累计体积律
+
+当前活跃函数为：
 
 - `GetCumulativeMineralVolumeChange(double t_particle)`
 
-定义：
+该函数返回参考水体积 `Vref` 在反应年龄 `t` 下的累计矿物体积变化 `F_ref(t)`。
 
-`DeltaV_ref(t) = A1 * (1 - exp(-k1 * t)) + A2 * (1 - exp(-k2 * t)) + L * t`
+### 4.1 默认/Custom DeltaV 公式
 
-这条曲线表示：对一个参考水体积 `Vref`，当反应时间累积到 `t` 时，总矿物体积变化是多少。
+默认和 `custom_delta_v` 模式使用：
 
-### 3.3 单个粒子在一个时间段上的体积增量
+```text
+F_ref(t) = A1 * (1 - exp(-k1*t)) + A2 * (1 - exp(-k2*t)) + L*t
+```
 
-当前主路径不是直接使用 `DeltaV_ref(t)`，而是使用其在相邻粒子年龄之间的差值：
+对应参数：
 
-`DeltaV_particle[t_start,t_end] = (DeltaV_ref(t_end) - DeltaV_ref(t_start)) * scale`
+- `DELTA_V_FAST1_AMPLITUDE`
+- `DELTA_V_FAST1_RATE`
+- `DELTA_V_FAST2_AMPLITUDE`
+- `DELTA_V_FAST2_RATE`
+- `DELTA_V_SLOW_LINEAR_RATE`
 
-对应实现为：
+当前 `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py` 会把 PHREEQC 输出拟合为这类双指数曲线，并通过 `RST_DELTA_V_*` 环境变量传入 C++。
+
+### 4.2 Rational Precipitation 公式
+
+`RST_CHEM_MODE=rational_precipitation` 时使用：
+
+```text
+F_ref(t) = Pinf * [1 - w*(1 + a10*t)^(-1/9) - (1-w)*(1 + a2*t)^(-1)]
+```
+
+对应参数：
+
+- `RATIONAL_PRECIP_PINF`
+- `RATIONAL_PRECIP_WEIGHT`
+- `RATIONAL_PRECIP_A10_RATE`
+- `RATIONAL_PRECIP_A2_RATE`
+
+`Pinf` 是带符号极限矿物体积变化。沉淀问题中通常 `Pinf < 0`。
+
+### 4.3 符号约定
+
+- `F_ref(t)` 或 `DeltaV > 0`：矿物溶解，void volume 增加，aperture 增大；
+- `F_ref(t)` 或 `DeltaV < 0`：矿物沉淀，void volume 减少，aperture 减小。
+
+## 5. 单粒子时间段增量
+
+当前主路径不是直接使用 `F_ref(t_end)`，而是使用粒子年龄区间上的差值：
+
+```text
+DeltaV_particle[t_start,t_end] =
+    (F_ref(t_end) - F_ref(t_start)) * scale
+```
+
+对应实现：
 
 - `ComputeParticleSegmentMineralVolumeChange(...)`
 
 这里：
 
 - `t_start = particle_age`
-- `t_end = particle_age + dt_local`
+- `t_end = particle_age + residence_time`
 
-也就是说，粒子每前进一段时间，就从累计曲线上取一段增量，而不是从头重复计算整条曲线。
+每次计算后，`AccumulateParticleMineralVolumeChange(...)` 会把粒子的 `particle_age` 更新到 `t_end`。这样同一个粒子沿路径移动时会沿着同一条累计反应曲线继续前进，而不是每个 segment 都从 `t=0` 重新反应。
 
-## 4. 体积缩放如何实现
+## 6. 体积缩放
 
-### 4.1 基本缩放
+### 6.1 基本缩放
 
 最基础的缩放是：
 
-`scale = V_particle / Vref`
+```text
+scale = V_particle / Vref
+```
 
 对应实现：
 
 - `ComputeParticleVolumeScalingFactor(...)`
 
-这表示：
+这表示 PHREEQC 或拟合公式给出的是参考水体积 `Vref` 的累计反应结果，而当前数值粒子只代表其中一部分注入流体。
 
-- `PHREEQC` 或拟合公式给出的是参考水体积 `Vref` 的反应结果
-- 当前粒子的实际贡献按它所代表的水体积线性缩放
-
-### 4.2 可选修正项
-
-当前代码还支持两个可选修正项：
-
-1. effective diffusion-height factor
-2. Vp-width correction
-
-它们都通过环境变量在 `PERFORM.cpp` 中启用，不是默认主路径的一部分。
-
-## 5. 从矿物体积变化到 aperture 变化
-
-当前 aperture 更新不是通过旧的经验 `Nb/Nt` 公式完成，而是通过：
-
-`delta_b = delta_V / (segment_length * thickness * 2)`
-
-其中：
-
-- `segment_length` 是当前 fracture segment 的长度
-- `thickness` 是出平面厚度
-- `/2` 对应双侧壁面均匀换算
-
-实际实现位于：
-
-- `ComputeApertureChangeFromMineralVolume(...)`
-
-## 6. 粒子代表体积为什么是动态的
+### 6.2 粒子代表体积
 
 粒子不是固定携带常数体积，而是在注入时根据入口流动状态确定：
 
-`V_particle = |u_inlet| * aperture_inlet * thickness * dt_particle`
+```text
+V_particle = |u_inlet| * aperture_inlet * thickness * dt_particle
+```
 
 实现位于：
 
 - `ComputeParticleRepresentativeVolumeAtInjection(...)`
 
-它表示：每个粒子代表该注入时间份额内通过入口裂缝的真实流体体积。
+其中 `dt_particle` 来自：
 
-这使得在压力差边界条件下，粒子体积会随流速和 aperture 改变而动态调整。
+- `ParticleInjectionTimeShare(...)`
 
-## 7. 主路径中的几何更新逻辑
+若 `t_injection>0` 且 `nb_part>1`，则：
+
+```text
+dt_particle = t_injection / (nb_part - 1)
+```
+
+若近似瞬时注入，则代码使用：
+
+```text
+dt_particle = reaction_dt / nb_part
+```
+
+### 6.3 可选修正项
+
+当前代码支持两个可选修正项：
+
+- effective diffusion-height factor
+- Vp-width correction
+
+它们通过 `PERFORM.cpp` 中的环境变量启用。当前主 benchmark 脚本默认关闭：
+
+```text
+RST_USE_VP_WIDTH_CORRECTION=0
+RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR=0
+```
+
+## 7. 从矿物体积变化到 Aperture 变化
+
+当前 aperture 更新通过体积守恒换算：
+
+```text
+delta_b = delta_V / (segment_length * thickness * 2)
+```
+
+对应实现：
+
+- `ComputeApertureChangeFromMineralVolume(...)`
+
+其中：
+
+- `segment_length` 是当前 fracture segment 长度；
+- `thickness` 是出平面厚度；
+- `/2` 对应双侧壁面均匀沉淀或溶解。
+
+随后：
+
+- `ClampApertureToMinimumThreshold(...)` 防止负 aperture；
+- 若正 aperture 低于 `MINIMUM_FRACTURE_APERTURE`，会被夹到最小阈值；
+- 若 aperture 更新跨过零值，则 aperture 变为 0，并触发网络重建。
+
+## 8. Transport 中的耦合位置
 
 当前活跃逻辑位于 `Transport.cpp`：
 
-1. `AccumulateParticleMineralVolumeChange(...)`
-   - 根据粒子年龄区间和 `representative_volume` 计算 segment 上的 `DeltaV`
-2. 每个 operator-splitting 时间步内，把所有粒子的 `DeltaV` 累计到对应 segment
-3. `ApplyAccumulatedGeometryChange(...)`
-   - 把 segment 总体积变化统一转换为 aperture 变化
-4. 若某些 aperture 变为零，则触发网络重建与流场更新
+1. `particle_displacement_step(...)`
+   - 推进粒子；
+   - 在粒子经过 segment 时调用 chemistry 增量累计。
+2. `AccumulateParticleMineralVolumeChange(...)`
+   - 根据粒子年龄、停留时间、代表体积和当前 aperture 计算该 segment 的 `DeltaV`；
+   - 把结果累计到 `step_mineral_volume_change[mesh_index]`。
+3. 每个 `reaction_dt` operator-splitting 步结束后：
+   - 对每个 segment 调用 `ApplyAccumulatedGeometryChange(...)`；
+   - 统一把该步累计 `DeltaV` 转成 aperture 变化。
+4. 若 aperture 触零：
+   - 重建网络；
+   - 重新提取 backbone；
+   - 重算流场；
+   - 尝试把粒子重新映射到新网络中的连通位置。
 
-## 8. 当前 chemistry 参数从哪里来
+这种做法避免在同一个时间步内一个粒子刚更新 aperture、另一个粒子立刻看到局部更新后的不一致状态。
 
-### 默认值
+## 9. 参数从哪里来
 
-`A1 / k1 / A2 / k2 / L / Vref / thickness` 都在 `Chemistry.h` 中有默认值。
+### 9.1 默认值
 
-### 当前主用输入
+默认值定义在 `Chemistry.h` 中，包括：
 
-当前主路径中：
+- 双指数律参数；
+- `DEFAULT_DELTA_V_REFERENCE_WATER_VOLUME`
+- `DEFAULT_FRACTURE_OUT_OF_PLANE_THICKNESS`
+- `DEFAULT_MINIMUM_FRACTURE_APERTURE`
+- 旧浓度衰减参数。
 
-- chemistry input 文件不再参与活跃路径
-- `Vref` 和 `fracture thickness` 从 simulation input 读取
-- 其他 `DeltaV` 系数默认来自代码
+### 9.2 Simulation Input
 
-### 运行时覆盖
+当前主路径从 simulation 文件读取：
+
+- `reaction_dt`
+- `Vref`
+- `fracture_out_of_plane_thickness`
+- `simulation_mode`
+
+`Vref` 通过 `ConfigureMineralVolumeScaling(...)` 进入 chemistry 模块。thickness 通过 `ConfigureFractureOutOfPlaneThickness(...)` 进入体积-aperture 映射。
+
+### 9.3 运行时环境变量
 
 `PERFORM.cpp` 支持通过环境变量覆盖：
 
@@ -166,6 +254,10 @@
 - `RST_DELTA_V_A2`
 - `RST_DELTA_V_K2`
 - `RST_DELTA_V_L`
+- `RST_RATIONAL_PINF`
+- `RST_RATIONAL_WEIGHT`
+- `RST_RATIONAL_A10`
+- `RST_RATIONAL_A2`
 - `RST_DELTA_V_VREF`
 - `RST_FRACTURE_THICKNESS`
 - `RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`
@@ -173,44 +265,55 @@
 - `RST_EFFECTIVE_DIFFUSION_TIME`
 - `RST_USE_VP_WIDTH_CORRECTION`
 
-这套接口主要用于 benchmark 和敏感性分析。
+## 10. 当前物理解释
 
-## 9. 当前物理含义与适用解释
+当前 chemistry 模块应解释为：
 
-当前 chemistry 模块更适合解释为：
-
-“每个粒子代表一份真实流体体积；该流体包在裂缝中随着粒子年龄增长，按参考 `DeltaV` 累积律产生矿物体积变化；这些体积变化再反馈到裂缝 aperture。”
+> 每个粒子代表一份真实注入流体体积；该流体包在裂隙网络中随 `particle_age` 增长，沿参考 PHREEQC 累计体积曲线产生矿物体积变化；这些体积变化按 segment 累计后反馈到 aperture，并进一步改变流场。
 
 它更接近：
 
-- PHREEQC 标定的等效反应 parcel 模型
-- 粒子年龄驱动的累计反应模型
-- 体积守恒驱动的几何演化模型
+- PHREEQC 标定的等效 reaction parcel 模型；
+- 粒子年龄驱动的累计反应模型；
+- 体积守恒驱动的几何演化模型。
 
-而不是：
+它不是：
 
-- 显式多组分平衡-动力学求解器
-- 当前主路径上的浓度衰减控制模型
+- 当前主路径上的显式多组分化学求解器；
+- 当前主路径上的浓度衰减控制模型；
+- 每个粒子单独运行 PHREEQC 的模型。
 
-## 10. 已实现部分
+## 11. 输出与诊断
 
-明确已实现：
+与 chemistry 直接相关的输出包括：
 
-1. 参考累计体积律 `DeltaV_ref(t)`
-2. 粒子年龄区间增量计算
-3. `V_particle / Vref` 体积缩放
-4. 可选几何修正因子
-5. segment 上累计矿物体积变化
-6. 体积变化到 aperture 变化的换算
-7. aperture 更新后反馈到流场与输运
+- `Output/DFN_aperture_delta.txt`
+  - 每个 segment 相对初始状态的 aperture 变化；
+- `Output/DFN_step*.txt`
+  - 随 `output_interval` 记录的 DFN aperture 和 velocity 快照；
+- `Output/mineral_volume_timeseries.csv`
+  - `time_s`
+  - `step_mineral_volume_change_m3`
+  - `cumulative_mineral_volume_change_m3`
+  - `precipitated_volume_m3`
 
-## 11. 保留但非主路径的旧功能
+当 `CHEMISTRY_DEBUG_LOGGING` 为 true 时，代码还会在标准输出打印粒子级和 segment 级的 chemistry/geometry 更新细节。
+
+## 12. 保留但非主路径的旧功能
 
 以下内容仍存在，但不是当前默认主路径：
 
-1. `UpdateReactiveConcentration()`
-2. `EvaluateReactiveStep()`
-3. 基于 `Nb/Nt` 的经验 aperture 更新
-4. chemistry input 文件驱动的旧工作流
+- `UpdateReactiveConcentration()`
+- `EvaluateReactiveStep()`
+- `ComputeAperture()`
+- `ComputeDeltaAperture()`
+- 基于 `Nb/Nt` 的经验 aperture 更新
+- chemistry input 文件驱动的旧工作流
 
-因此，阅读当前代码时，应优先以 `ComputeParticleSegmentMineralVolumeChange()` 和 `AccumulateParticleMineralVolumeChange()` 为主线理解 chemistry 模块。
+阅读当前代码时，应优先以以下函数为主线：
+
+- `GetCumulativeMineralVolumeChange()`
+- `ComputeParticleVolumeScalingFactor()`
+- `ComputeParticleSegmentMineralVolumeChange()`
+- `AccumulateParticleMineralVolumeChange()`
+- `ApplyAccumulatedGeometryChange()`

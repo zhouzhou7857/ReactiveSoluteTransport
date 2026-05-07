@@ -285,10 +285,10 @@ int main(int argc, char **argv) {
 	    cout << "Fluid flow computation in the fracture network" << endl;
 		double velocity_threshold=EPSILON;
 		net_mesh=net_mesh.return_backbone(param,velocity_threshold);
-		init_net_mesh=net_mesh;
 		if (net_mesh.meshes.size()>0){
 			FractureMeshNumbering(net_mesh);
 			UpdateCptFract(net_mesh); // update the map of fractures on the backbone
+			init_net_mesh=net_mesh;
 		}
 		else if (mesh_count_before_backbone>0){
 			cout << "WARNING in PERFORM.cpp: backbone filtering removed all meshes; DFN connectivity lost" << endl;

@@ -2,39 +2,42 @@
 
 ## 项目概述
 
-ReactiveSoluteTransport 是一个基于离散裂隙网络（DFN）的二维溶质运移模拟程序，主程序位于 `Code/src`。当前主线流程是：
+ReactiveSoluteTransport 是一个二维离散裂隙网络（DFN）中的粒子追踪溶质运移与反应-几何耦合程序，当前有效主线代码位于 `Code/src`。
+
+当前主流程是：
 
 1. 读取域、模拟和 DFN 输入文件；
-2. 构建或生成 DFN；
+2. 从文件读取或构造函数生成 DFN；
 3. 计算裂隙网络流动并提取 backbone；
 4. 执行粒子追踪；
-5. 按粒子年龄驱动的 `DeltaV` 体积增量更新裂隙 aperture；
-6. 在 aperture 变化后重建网络并重算流场；
-7. 输出突破曲线、粒子快照和 DFN 演化结果。
+5. 按粒子年龄驱动的累计矿物体积变化 `DeltaV` 更新裂隙 aperture；
+6. aperture 变化后必要时重建网络并重算流场；
+7. 输出突破曲线、粒子快照、DFN 快照和矿物体积时间序列。
 
 ## 当前主线特点
 
 - 以粒子追踪方式模拟裂隙内平流与基质扩散。
 - 支持无限基质与有限基质两种输运模式。
-- 支持均匀注入、局部注入和入口通量加权注入。
-- 当前主路径中的 aperture 更新是基于 `DeltaV` 累积律的 chemistry-driven 路径，而不是旧的粒子通过量经验公式。
-- 当前 V5-final benchmark 主要面向过饱和水中的 gypsum precipitation，以及类似的“已知参考反应曲线 + 粒子代表体积权重”的沉淀/溶解问题。
+- 支持均匀注入、局部注入和入口通量加权注入；当前主程序默认使用入口通量加权注入。
+- 当前 aperture 更新是 chemistry-driven 的 `DeltaV` 累积律，而不是旧的粒子通过量经验公式。
+- 每个粒子在注入时按入口通量获得 `representative_volume`，并在输运中累积 `particle_age`。
 - 当前主路径不再从 `Input/Chemistry_files/` 读取活跃 chemistry 参数。
-- `Vref` 和 fracture thickness 由 simulation input 提供，其余 `DeltaV` 系数默认来自代码或运行时环境变量覆盖。
-- 支持运行时 chemistry 模式 `rational_precipitation`，用于拟合过饱和 gypsum 沉淀的 PHREEQC 累积体积曲线。
+- `Vref`、fracture thickness、`reaction_dt` 和 `simulation_mode` 由 simulation input 读取；反应曲线系数可由运行时环境变量覆盖。
+- 支持 `default`、`custom_delta_v`、`gypsum_fast2` 和 `rational_precipitation` chemistry 运行模式。
 - 支持 `generation_realistic3` 和 `generation_realistic4` 的构造函数版 DFN 生成路径。
-- 运行时会额外输出 `Output/DFN_raw.txt`，用于保存 backbone 之前的原始 DFN。
+- 运行时会输出 backbone 前的 `Output/DFN_raw.txt`，用于检查原始 DFN。
 
 ## 当前适用情况
 
-当前版本最适合用于以下类型的问题：
+当前版本最适合用于以下问题：
 
-- 过饱和 Ca-SO4 水在 gypsum fracture 中的 kinetic precipitation。
-- 反应可以先用 PHREEQC 在一个参考水体积 `V_ref` 和参考反应面积 `A_ref` 上计算出累计矿物体积变化 `F_ref(t)`。
-- 粒子追踪中的每个粒子只代表一部分注入水体积，使用 `V_particle / V_ref` 作为权重。
-- 需要研究沉淀导致的 aperture reduction、流速改变、停留时间和空间分布之间的耦合。
+- 过饱和 Ca-SO4 水在 gypsum fracture 或 DFN 中的 kinetic precipitation；
+- 反应可先用 PHREEQC 在参考水体积 `Vref` 上计算累计矿物体积变化 `F_ref(t)`；
+- PHREEQC 曲线可用双指数加线性项或 rational precipitation 公式拟合；
+- 粒子追踪中每个粒子代表一部分注入流体，使用 `V_particle / Vref` 作为权重；
+- 研究沉淀导致的 aperture reduction、流速重分配、停留时间与空间分布之间的反馈。
 
-当前版本不再建议用旧的“每个 particle parcel 单独生成一条 PHREEQC 曲线 `F_Vp(t)`”来解释反应。推荐做法是先生成一条固定的参考反应曲线 `F_ref(t)`，然后在 PT 中按粒子代表体积缩放。
+当前版本不再建议用“每个 particle parcel 单独生成一条 PHREEQC 曲线 `F_Vp(t)`”解释反应。推荐做法是先生成一条参考反应曲线 `F_ref(t)`，然后在 PT 中按粒子代表体积缩放。
 
 ## 技术栈
 
@@ -45,103 +48,155 @@ ReactiveSoluteTransport 是一个基于离散裂隙网络（DFN）的二维溶�
 - 可视化：OpenGL / GLUT
 - 工程方式：Eclipse CDT + GNU Make
 
-## 主流程
+## 输入格式
 
-### 输入读取
+### File list
 
 `Input/File_names.txt` 当前主用为 3 行格式：
 
-1. 域文件
-2. 模拟文件
-3. DFN 文件
+1. domain file
+2. simulation file
+3. DFN file
 
-程序仍兼容第 4 行 chemistry 文件名，但当前主路径不会再读取 chemistry input 文件。
+第 4 行 chemistry file 仍兼容旧格式，但当前主路径不会再读取 chemistry input 文件。
 
-`Parameters` 会进一步读取：
+### Domain 文件
 
-- `Input/Domain_files/` 中的域尺寸、基质扩散系数、孔隙度和左右边界水头；
-- `Input/Simulation_files/` 中的粒子数、时间范围、反应时间步、输出时间步等；
-- `Input/DFN_files/` 中的 DFN 模式与参数；
-- `Input/Simulation_files/` 中末尾的 `Vref` 与 fracture thickness。
+位于 `Input/Domain_files/`，当前读取顺序为：
 
-### DFN 生成与读取
+1. `Lx`
+2. `Ly`
+3. `Dm`
+4. `porosity`
+5. left boundary head
+6. right boundary head
 
-当前主程序在 `Code/src/PERFORM.cpp` 中分两类处理 DFN：
+### Simulation 文件
+
+位于 `Input/Simulation_files/`，当前读取顺序为：
+
+1. `nb_part`
+2. `proba_transfer`
+3. `simu_option`
+4. `t_min`
+5. `t_max`
+6. `Nt`
+7. `seed_simu`
+8. `t_injection`
+9. `output_interval`
+10. `reaction_dt`
+11. `Vref`
+12. `fracture_out_of_plane_thickness`
+13. `simulation_mode`
+
+若旧输入文件缺少第 8 行之后的字段，代码会使用默认值或向后兼容逻辑。`simulation_mode=1` 表示 precheck only，会写出初始诊断后退出；`simulation_mode=2` 表示完整 PT-RTM 模拟。
+
+### DFN 文件
+
+位于 `Input/DFN_files/`。当前主程序在 `PERFORM.cpp` 中分两类处理：
 
 - `generation_realistic3` / `generation_realistic4`
   - 走构造函数版：
     `NetworkMeshes(param.density_param, param.exponent_param, param, domain)`
 - 其他模式
-  - 仍走原来的文件/模式构造函数：
+  - 走原来的文件/模式构造函数：
     `NetworkMeshes(param.code_path, param.file_name_DFN, domain)`
 
-对于 `generation_realistic3`，当前主路径下：
-
-- 以 `density_param` 作为累计密度停止条件，而不是精确裂缝数；
-- 用 `exponent_param` 控制长度分布；
-- 用 `b_min`、`b_max`、`mean_lnb`、`RSD_lnb` 控制 aperture 分布；
-- 当前实现中长度与 aperture 采用同一个随机数驱动，因此是正相关设置。
-
-### 当前 chemistry-driven aperture 更新
-
-当前主路径下，几何更新采用以下链条：
-
-1. 每个粒子注入时被赋予 `representative_volume`；
-2. 粒子在输运过程中累计 `particle_age`；
-3. chemistry 模块计算参考系统的 `DeltaV_ref = F_ref(t_end) - F_ref(t_start)`；
-4. 该体积增量按 `V_particle / V_ref` 缩放，当前 benchmark 关闭额外几何修正项；
-5. 矿物体积变化换算为 segment 平均 aperture 增量；
-6. aperture 更新后，若有裂隙关闭，则重建网络并重算流场。
-
-当前 gypsum precipitation benchmark 使用的核心公式为：
+对于 `generation_realistic3/4`，当前读取参数为：
 
 ```text
-dV_particle = [F_ref(t_end) - F_ref(t_start)] * (V_particle / V_ref)
+generation_realistic3
+density_param exponent_param b_min b_max mean_lnb RSD_lnb r_min [seed_simu]
 ```
 
-其中 `F_ref(t)` 来自 PHREEQC 的过饱和 gypsum 沉淀结果，并用 rational curve 表示：
+其中 `density_param` 是累计密度停止条件，不是精确裂缝条数；当前长度与 aperture 使用同一个随机数驱动，因此更长裂隙倾向于更大 aperture。
+
+## Chemistry-Driven Aperture 更新
+
+当前几何更新链条为：
+
+1. 粒子注入时获得 `representative_volume`；
+2. 粒子输运时累计 `particle_age`；
+3. chemistry 模块计算参考曲线增量：
+   `DeltaV_ref = F_ref(t_end) - F_ref(t_start)`；
+4. 单粒子贡献按 `V_particle / Vref` 缩放；
+5. 每个 operator-splitting 时间步内，所有粒子的 `DeltaV` 先按 segment 累计；
+6. 累计矿物体积统一换算为 aperture 增量：
+   `delta_b = delta_V / (segment_length * thickness * 2)`；
+7. 若 aperture 触及零值，则重建网络、提取 backbone 并重算流场。
+
+默认双指数参考律为：
+
+```text
+F_ref(t) = A1 * (1 - exp(-k1*t)) + A2 * (1 - exp(-k2*t)) + L*t
+```
+
+`rational_precipitation` 模式为：
 
 ```text
 F_ref(t) = Pinf * [1 - w*(1 + a10*t)^(-1/9) - (1-w)*(1 + a2*t)^(-1)]
 ```
 
-`Pinf` 为带符号矿物体积变化；在沉淀问题中 `Pinf < 0`，因此 aperture 会减小。aperture 的体积-几何转换公式没有为本 benchmark 单独改变。
+约定：正 `DeltaV` 表示溶解导致孔隙体积增加，负 `DeltaV` 表示沉淀导致 aperture 减小。
 
-旧的 `ChangeAperture()`、`ComputeAperture()` 等经验接口仍保留在代码里，但当前主路径默认不使用。
+## 运行时 Chemistry 控制
 
-## V5-final benchmark
+`PERFORM.cpp` 支持以下环境变量：
 
-当前提交包含一个完整的过饱和 gypsum precipitation benchmark：
+- `RST_CHEM_MODE`
+- `RST_DELTA_V_A1`
+- `RST_DELTA_V_K1`
+- `RST_DELTA_V_A2`
+- `RST_DELTA_V_K2`
+- `RST_DELTA_V_L`
+- `RST_RATIONAL_PINF`
+- `RST_RATIONAL_WEIGHT`
+- `RST_RATIONAL_A10`
+- `RST_RATIONAL_A2`
+- `RST_DELTA_V_VREF`
+- `RST_FRACTURE_THICKNESS`
+- `RST_USE_VP_WIDTH_CORRECTION`
+- `RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`
+- `RST_EFFECTIVE_DIFFUSION_COEFFICIENT`
+- `RST_EFFECTIVE_DIFFUSION_TIME`
 
-- 脚本：`Benchmark/gypsum_single_fracture_10cm_ap5mm/run_total_injection_reference_volume_precipitation_benchmark.py`
-- 结果：`Output/benchmark_gypsum_single_fracture_10cm_ap5mm_total_injection_reference_volume_precipitation_20260426_174012/`
+当前 `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py` 使用 `custom_delta_v` 模式，把 PHREEQC 输出拟合为双指数曲线并通过环境变量传给 C++ 程序；旧的 `scripts/run_song_selected_phreeqc_pipeline.py` 也保留了 `custom_delta_v` 工作流。代码层面仍保留 `rational_precipitation`，可用于 rational curve 参数已知的运行。
 
-该 benchmark 使用 10 cm × 10 cm 单裂隙、初始 aperture 5 mm、固定两壁反应面积 `A_ref = 200 cm^2`。对不同 crossing time 计算总注入水体积 `V_ref = Q_in * t_injection`，每个 crossing-time case 只生成一条共享的 PHREEQC 参考曲线 `F_ref(t)`。输出目录中包含 PHREEQC 输入/输出、拟合曲线、PT 原始结果、aperture profile、aperture evolution、总沉淀量和 crossing-time 机理解释图。
+## Benchmark 和脚本
+
+当前仓库中主要维护的批处理与分析脚本包括：
+
+- `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py`
+  - Song selected 10 cm DFN precipitation 主流程；
+  - 生成/校准输入、运行 PHREEQC、拟合 `F_ref(t)`、运行 PT-RTM、运行初始/最终 BTC；
+  - 支持 `RST_PRESSURE_DROP_PA`、`RST_T_INJECTION`、`RST_CA_MMOL_PER_KGW`、`RST_S6_MMOL_PER_KGW`、`RST_REACTION_DT`、`RST_NB_PART`、`RST_CASES`、`RST_DFN_OVERRIDE` 等环境变量。
+- `scripts/build_dfn2_segmented_geometries.py`
+  - 构建 DFN2 segmentation sensitivity 使用的几何。
+- `scripts/plot_dfn2_sensitivity_btc.py`
+  - 反应时间步和粒子数敏感性 BTC 图。
+- `scripts/plot_dfn2_segmentation_sensitivity.py`
+  - DFN2 分段敏感性图。
+- `scripts/plot_song_selected_paper_mechanism_figures.py`
+  - 论文机制图与指标表生成。
+- `scripts/plot_btc_pdf_overview_style.py`
+  - BTC/PDF overview 风格图。
+- `scripts/plot_correct_aperture_difference_maps.py`
+  - aperture difference map 后处理。
 
 ## 核心文件
 
 - `Code/src/PERFORM.cpp`
-  - 主入口，负责参数读取、DFN 构建分流、backbone、输运和结果输出。
+  - 主入口，负责参数读取、chemistry 配置、DFN 构建分流、backbone、输运和结果输出。
 - `Code/src/Input_Output/Parameters.cpp`
-  - 读取域、模拟和 DFN 参数，以及 simulation 中的 `Vref/thickness`。
+  - 读取 domain、simulation 和 DFN 参数。
 - `Code/src/Domain_Definition/NetworkMeshes.cpp`
   - DFN 读取、DFN 生成、交点处理、backbone、流速计算。
 - `Code/src/Transport/Transport.cpp`
-  - 主输运循环、粒子注入、步进输运、chemistry 耦合 aperture 更新。
+  - 粒子注入、步进输运、chemistry 耦合 aperture 更新、DFN/粒子快照和矿物体积时间序列。
 - `Code/src/Chemistry/Chemistry.cpp`
-  - `DeltaV` 累积律、体积缩放和 aperture 增量换算。
+  - `F_ref(t)`、粒子体积缩放和 aperture 增量换算。
 - `Code/src/Input_Output/Results.cpp`
   - 输出 `cdf.txt` 和 `pdf.txt`。
-
-## 当前输入示例
-
-仓库中当前提供了以下与 `generation_realistic3` 相关的示例文件：
-
-- `Input/Domain_files/Domain_10cm_square.txt`
-- `Input/DFN_files/DFN_realistic3_10cm_target200.txt`
-- `Input/DFN_files/DFN_generator_description.txt`
-
-这些文件用于说明 10 cm × 10 cm 方形域和 `generation_realistic3` 参数输入方式。
 
 ## 输出文件
 
@@ -156,9 +211,11 @@ F_ref(t) = Pinf * [1 - w*(1 + a10*t)^(-1/9) - (1-w)*(1 + a2*t)^(-1)]
 - `Output/DFN_aperture_delta.txt`
   - 相对初始 DFN 的 aperture 变化
 - `Output/DFN_step*.txt`
-  - 随反应时间步记录的 DFN 快照
+  - 随 `output_interval` 记录的 DFN 快照
 - `Output/particle_positions_t*.csv`
   - 粒子位置快照
+- `Output/mineral_volume_timeseries.csv`
+  - 每个 reaction step 的矿物体积变化、累计矿物体积变化和累计沉淀体积
 - `Output/cdf.txt`
   - 到达时间累计分布
 - `Output/pdf.txt`

@@ -1,23 +1,22 @@
-# 基于实现的技术报告
+# 基于当前实现的技术报告
 
 ## 说明
 
-本报告基于当前有效代码 `Code/src` 与当前维护的输入格式 `Input/` 编写。
+本报告基于当前有效代码 `Code/src`、当前输入格式 `Input/`、以及当前维护的 PHREEQC-PT-RTM 脚本编写。历史备份目录 `Code/Backup0318*` 不作为主逻辑依据。
 
 ## A. 总体目标
 
-该代码用于模拟二维离散裂隙网络（DFN）中的粒子追踪溶质运移，并将输运过程与裂隙几何演化耦合。当前主路径中的耦合方式已经变成基于 PHREEQC 标定的累计矿物体积变化律：
+该代码用于模拟二维离散裂隙网络（DFN）中的粒子追踪溶质运移，并将输运过程与裂隙 aperture 演化耦合。当前活跃耦合方式是 PHREEQC 标定的累计矿物体积变化律：
 
-- 每个注入粒子携带一个代表性流体体积；
-- 每个粒子还保存累计反应年龄 `particle_age`；
-- chemistry 模块计算参考累计律 `DeltaV_ref(t)`；
-- 单个输运时间段上的矿物体积增量为
-  `DeltaV_ref(t_end) - DeltaV_ref(t_start)`；
-- 该体积增量再乘以 `V_particle / Vref`，并可选乘以额外几何缩放因子；
+- 每个注入粒子携带代表性流体体积 `representative_volume`；
+- 每个粒子保存累计反应年龄 `particle_age`；
+- chemistry 模块计算参考累计体积曲线 `F_ref(t)`；
+- 单个输运时间段上的矿物体积增量为 `F_ref(t_end)-F_ref(t_start)`；
+- 该体积增量按 `V_particle/Vref` 缩放；
 - 各 segment 上累计的矿物体积变化再换算为平均 aperture 增量；
-- aperture 更新后按需要重算流场。
+- aperture 更新后，若网络连通性或流场受影响，则重建网络并重算流动。
 
-旧的浓度衰减主路径和 `Nb/Nt` 经验 aperture 公式仍保留在代码中，但不再是当前默认执行路径。
+旧的浓度衰减路径和 `Nb/Nt` 经验 aperture 公式仍保留在代码中，但不是当前默认执行路径。
 
 ## B. 主流程
 
@@ -38,153 +37,233 @@
 
 ### 当前执行顺序
 
-1. `PERFORM.cpp` 创建 `Parameters param`
-2. `Parameters::Parameters()` 读取 `Input/File_names.txt`，或读取命令行传入的替代文件列表
-3. `Parameters::read_param()` 读取：
-   - 域参数
-   - 模拟参数
-   - DFN 模式与 DFN 参数
-4. `PERFORM.cpp` 先重置 chemistry 默认值，再根据：
-   - simulation input 中的 `Vref` 和 `fracture thickness`
-   - 运行时环境变量 `RST_CHEM_MODE`、`RST_DELTA_V_A*`、`RST_DELTA_V_K*`、`RST_DELTA_V_L`、`RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`、`RST_USE_VP_WIDTH_CORRECTION`
-   配置当前活跃 chemistry
-5. `PERFORM.cpp` 根据 DFN 模式分流：
-   - `generation_realistic3/4`：
-     `NetworkMeshes(param.density_param, param.exponent_param, param, domain)`
-   - 其他模式：
-     `NetworkMeshes(param.code_path, param.file_name_DFN, domain)`
-6. 在 backbone 之前输出 `Output/DFN_raw.txt`
-7. 若 `backbone=true`，调用 `return_backbone()` 提取连通流动骨架
-8. `Transport::Particles_Transport()` 执行步进输运与几何更新
-9. `Results` 输出 `cdf.txt` 与 `pdf.txt`
-10. 程序写出：
-   - `DFN_init.txt`
-   - `DFN.txt`
-   - `DFN_aperture_delta.txt`
+1. `PERFORM.cpp` 创建 `Parameters param`。
+2. `Parameters` 读取 `Input/File_names.txt`，或读取命令行传入的替代 file-list。
+3. `Parameters::read_param()` 读取 domain、simulation 和 DFN 参数。
+4. `PERFORM.cpp` 调用 `ResetChemistryParametersToDefaults()`。
+5. `PERFORM.cpp` 先用 simulation input 中的 `Vref` 和 `fracture_out_of_plane_thickness` 配置 chemistry。
+6. `PERFORM.cpp` 再根据运行时环境变量配置 `RST_CHEM_MODE` 和反应曲线参数。
+7. 根据 DFN 模式分流：
+   - `generation_realistic3/4` 使用构造函数版生成器；
+   - 其他模式使用文件/模式构造函数。
+8. backbone 前输出 `Output/DFN_raw.txt`。
+9. 若 `backbone=true`，调用 `return_backbone()` 提取连通流动骨架。
+10. 若 `simulation_mode=1`，只写初始诊断并退出。
+11. 若 `simulation_mode=2`，执行 `Transport::Particles_Transport()`。
+12. `Results` 输出 `cdf.txt` 与 `pdf.txt`。
+13. 程序写出最终 DFN、初始 DFN 和 aperture delta。
 
 ## C. 输入格式
 
-### File list
+### File List
 
-`Input/File_names.txt` 现在主用为 3 行格式：
+`Input/File_names.txt` 当前主用为 3 行格式：
 
 1. domain file
 2. simulation file
 3. DFN file
 
-第 4 行 chemistry file 仍然兼容旧格式，但当前主路径不会再读取 chemistry input 文件。
+第 4 行 chemistry file 仍然兼容旧格式，但当前主路径不会读取 chemistry input 文件。
+
+### Domain 文件
+
+domain 文件读取顺序为：
+
+1. `Lx`
+2. `Ly`
+3. `Dm`
+4. `porosity`
+5. left boundary head
+6. right boundary head
+
+边界条件固定为：
+
+- 左边界：Dirichlet head
+- 右边界：Dirichlet head
+- 上下边界：零通量 Neumann
 
 ### Simulation 文件
 
-simulation 文件末尾现在包含两个真正参与当前 chemistry 主路径的参数：
+simulation 文件当前读取顺序为：
 
-11. `Vref` `[m^3]`
-12. `fracture thickness` `[m]`
+1. `nb_part`
+2. `proba_transfer`
+3. `simu_option`
+4. `t_min`
+5. `t_max`
+6. `Nt`
+7. `seed_simu`
+8. `t_injection`
+9. `output_interval`
+10. `reaction_dt`
+11. `mineral_volume_reference_water_volume` (`Vref`)
+12. `fracture_out_of_plane_thickness`
+13. `simulation_mode`
 
-它们在 `Parameters.cpp` 中读入，并在 `PERFORM.cpp` 中传给 chemistry 模块。
+向后兼容规则：
+
+- 缺少 `t_injection` 时使用 `t_max`；
+- 缺少 `output_interval` 时使用 `t_injection`；
+- 缺少 `reaction_dt` 时，若 `nb_part>1` 则使用 `t_injection/(nb_part-1)`，否则使用 `t_injection`；
+- 缺少 `Vref` 或 thickness 时使用 chemistry 默认值；
+- 缺少 `simulation_mode` 时使用 `2`。
+
+`simulation_mode=1` 是 precheck only；`simulation_mode=2` 是完整模拟。
 
 ## D. DFN 构建路径
 
-### 从旧版 `realistic3` 到当前版本的切换
+### 构造函数版 realistic3/4
 
-这次切换的核心机制有两步：
+当前 `PERFORM.cpp` 对以下模式使用构造函数版：
 
-1. 在 `Parameters.cpp` 中，把 `generation_realistic3/4` 需要的参数真正读入 `Parameters`
-2. 在 `PERFORM.cpp` 中，对 `generation_realistic3/4` 分流到构造函数版
-   `NetworkMeshes(double,double,Parameters,Domain)`
+```text
+generation_realistic3
+generation_realistic4
+```
 
-也就是说，当前主程序不再让 `generation_realistic3` 默认走旧的文件驱动
-`NetworkMeshes(code_path,file_name_DFN,domain)` 路径，而是切到了构造函数版生成器。
+调用方式为：
 
-### 当前 `generation_realistic3` 的行为
+```cpp
+NetworkMeshes(param.density_param, param.exponent_param, param, domain)
+```
 
-当前有效实现位于 `NetworkMeshes.cpp` 的构造函数分支中。
+对应 DFN 文件读取格式为：
 
-其特点是：
+```text
+generation_realistic3
+density_param exponent_param b_min b_max mean_lnb RSD_lnb r_min [seed_simu]
+```
 
-- 以 `density_param` 作为累计密度停止条件
-- 裂隙中心在域内均匀随机
-- 裂隙长度由 `exponent_param` 控制
-- 裂隙方向在 `[0, pi]` 上均匀随机
-- aperture 来自截断对数正态分布，参数为：
-  - `b_min`
-  - `b_max`
-  - `mean_lnb`
-  - `RSD_lnb`
-- 当前实现中长度和 aperture 使用同一个随机数驱动，因此更长的裂隙倾向于更大的 aperture
+当前行为：
 
-注意：
+- `density_param` 是累计密度停止条件，不是固定裂缝条数；
+- 裂隙中心在域内均匀随机；
+- 裂隙方向在 `[0, pi]` 上均匀随机；
+- 裂隙长度由 `exponent_param` 控制；
+- aperture 来自截断对数正态分布；
+- 当前长度和 aperture 使用同一个随机数驱动，因此二者正相关。
 
-- `density_param` 不是精确裂缝条数
-- 当前 `generation_realistic3` 是“密度阈值停止”，不是“固定裂缝条数停止”
+### 文件驱动路径
+
+其他 DFN 模式继续走：
+
+```cpp
+NetworkMeshes(param.code_path, param.file_name_DFN, domain)
+```
+
+该路径保留用于历史 DFN 输入、单裂隙 benchmark 和已有几何文件。
 
 ## E. 粒子模型
 
-每个粒子保存以下关键信息：
+每个粒子保存以下关键状态：
 
-- 当前位置
-- 当前网格编号
-- 前一个网格编号
-- 网格与交点访问历史
-- 当前时间
-- 注入时间
-- 当前裂隙内累计平流距离
-- 当前裂隙内累计停留时间
-- 累计 chemistry 年龄 `particle_age`
-- 粒子代表的流体体积 `representative_volume`
+- 当前位置 `M`
+- 当前 segment `mesh_index`
+- 前一个 segment `prev_mesh_index`
+- segment 与交点访问历史
+- 当前时间 `t`
+- 注入时间 `t_injection`
+- 当前裂隙内累计平流距离 `L_in_fract`
+- 当前裂隙内停留时间 `t_in_fract`
+- 累计反应年龄 `particle_age`
+- 粒子代表流体体积 `representative_volume`
+- 已弃用但保留的 `reactive_concentration`
 
-粒子注入时会被赋予：
+粒子注入时，`representative_volume` 由入口流动状态确定：
 
-- 入口位置和入口裂隙
-- 清零后的局部输运状态
-- 按入口通量和粒子时间份额计算得到的 `representative_volume`：
-  `V_particle = |u_inlet| * aperture_inlet * thickness * dt_particle`
+```text
+V_particle = |u_inlet| * aperture_inlet * thickness * dt_particle
+```
 
-## F. 当前活跃 chemistry-driven 几何更新
+其中 `dt_particle` 来自 `ParticleInjectionTimeShare()`：
 
-### 当前主路径的更新方式
+- 若 `t_injection>0` 且 `nb_part>1`，使用 `t_injection/(nb_part-1)`；
+- 若近似瞬时注入，则使用 `reaction_dt/nb_part` 作为替代时间份额。
 
-当前主路径中的 aperture 更新基于 `Chemistry.cpp` 中的累计矿物体积变化律：
+## F. 当前活跃 Chemistry-Driven 几何更新
 
-`DeltaV_ref(t) = A1 * (1 - exp(-k1 * t)) + A2 * (1 - exp(-k2 * t)) + L * t`
+### 参考累计律
 
-单个粒子在一个输运时间段上的体积增量为：
+当前 chemistry 模块支持两类累计体积律。
 
-`DeltaV_particle[t_start,t_end] = (DeltaV_ref(t_end) - DeltaV_ref(t_start)) * scale`
+默认/`custom_delta_v` 双指数加线性项：
 
-其中 `scale`：
+```text
+F_ref(t) = A1 * (1 - exp(-k1*t)) + A2 * (1 - exp(-k2*t)) + L*t
+```
 
-- 至少包含 `V_particle / Vref`
-- 可选乘以 effective diffusion-height factor
-- 可选乘以 Vp-width correction
+`rational_precipitation` 模式：
 
-`Transport.cpp` 会先把每个 segment 上的矿物体积变化累计起来，再统一执行：
+```text
+F_ref(t) = Pinf * [1 - w*(1 + a10*t)^(-1/9) - (1-w)*(1 + a2*t)^(-1)]
+```
 
-`delta_b = delta_V / (segment_length * thickness * 2)`
+符号约定：
 
-### 可选缩放控制
+- `DeltaV > 0` 表示溶解，aperture 增大；
+- `DeltaV < 0` 表示沉淀，aperture 减小。
 
-当前代码支持以下可选运行时控制：
+### 单粒子增量
 
+单个粒子在一个 residence-time interval 上的贡献为：
+
+```text
+DeltaV_particle = [F_ref(t_end) - F_ref(t_start)] * scale
+```
+
+其中：
+
+```text
+scale = V_particle / Vref
+```
+
+可选缩放项包括：
+
+- effective diffusion-height factor；
+- Vp-width correction。
+
+当前主 benchmark 脚本默认关闭这两个额外修正项。
+
+### Segment 累计与 aperture 映射
+
+`Transport.cpp` 在一个 `reaction_dt` operator-splitting 步内先累计所有粒子对每个 segment 的 `DeltaV`，再统一应用几何变化：
+
+```text
+delta_b = delta_V / (segment_length * thickness * 2)
+```
+
+`/2` 表示双侧壁面均匀换算。
+
+`ClampApertureToMinimumThreshold()` 会防止负 aperture，并对低于 `MINIMUM_FRACTURE_APERTURE` 的正 aperture 做阈值处理。若 aperture 变为 0，代码会触发网络重建与流场更新。
+
+## G. 运行时 Chemistry 配置
+
+支持的 `RST_CHEM_MODE`：
+
+- `default`
+- `gypsum_fast2`
+- `custom_delta_v`
+- `rational_precipitation`
+
+支持的环境变量：
+
+- `RST_DELTA_V_A1`
+- `RST_DELTA_V_K1`
+- `RST_DELTA_V_A2`
+- `RST_DELTA_V_K2`
+- `RST_DELTA_V_L`
+- `RST_RATIONAL_PINF`
+- `RST_RATIONAL_WEIGHT`
+- `RST_RATIONAL_A10`
+- `RST_RATIONAL_A2`
+- `RST_DELTA_V_VREF`
+- `RST_FRACTURE_THICKNESS`
+- `RST_USE_VP_WIDTH_CORRECTION`
 - `RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`
 - `RST_EFFECTIVE_DIFFUSION_COEFFICIENT`
 - `RST_EFFECTIVE_DIFFUSION_TIME`
-- `RST_USE_VP_WIDTH_CORRECTION`
 
-这些主要用于 benchmark 和敏感性分析，不是默认必须开启的项。
-
-## G. 旧接口状态
-
-以下旧接口仍保留在代码中：
-
-- `UpdateReactiveConcentration()`
-- `EvaluateReactiveStep()`
-- `ComputeAperture()`
-- `ComputeDeltaAperture()`
-- `NetworkMeshes::ChangeAperture()`
-- `NetworkMeshes::ChangeApertureByRatio()`
-
-它们主要用于兼容性和历史参考，不是当前主执行路径的默认机制。
+当前 `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py` 使用 `custom_delta_v`，将 PHREEQC 输出拟合成双指数曲线后通过 `RST_DELTA_V_*` 传入 C++。`rational_precipitation` 是代码支持的另一种运行模式，适用于已知 rational fit 参数的场景。
 
 ## H. 输出
 
@@ -196,7 +275,47 @@ simulation 文件末尾现在包含两个真正参与当前 chemistry 主路径�
 - `Output/DFN_aperture_delta.txt`
 - `Output/DFN_step*.txt`
 - `Output/particle_positions_t*.csv`
+- `Output/mineral_volume_timeseries.csv`
 - `Output/cdf.txt`
 - `Output/pdf.txt`
 
-其中 `DFN_raw.txt` 用于查看 backbone 筛选前的原始 DFN。
+其中：
+
+- `DFN_raw.txt` 是 backbone 筛选前的原始 DFN；
+- `DFN_init.txt` 是 backbone 后、反应更新前的 DFN；
+- `DFN_aperture_delta.txt` 记录相对初始 DFN 的 aperture 变化；
+- `mineral_volume_timeseries.csv` 记录每步矿物体积变化、累计矿物体积变化和累计沉淀体积。
+
+## I. 当前脚本工作流
+
+主要维护脚本：
+
+- `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py`
+  - 生成 case 输入；
+  - precheck 估算流量、速度和 crossing time；
+  - 生成并运行 PHREEQC；
+  - 拟合 `F_ref(t)`；
+  - 运行 reactive PT-RTM；
+  - 根据最终 aperture 运行 initial/final BTC；
+  - 写 summary、validation 和 figure。
+- `scripts/build_dfn2_segmented_geometries.py`
+  - 生成 DFN2 分段敏感性几何。
+- `scripts/plot_dfn2_sensitivity_btc.py`
+  - reaction_dt 和粒子数敏感性 BTC。
+- `scripts/plot_dfn2_segmentation_sensitivity.py`
+  - segmentation sensitivity 后处理。
+- `scripts/plot_song_selected_paper_mechanism_figures.py`
+  - 论文机制图和指标表。
+
+## J. 旧接口状态
+
+以下旧接口仍保留：
+
+- `UpdateReactiveConcentration()`
+- `EvaluateReactiveStep()`
+- `ComputeAperture()`
+- `ComputeDeltaAperture()`
+- `NetworkMeshes::ChangeAperture()`
+- `NetworkMeshes::ChangeApertureByRatio()`
+
+这些主要用于兼容性和历史参考，不是当前主执行路径的默认机制。

@@ -60,7 +60,7 @@ def main():
         path = INPUT_ROOT / case_name / f"{case_name}_raw_filemode.txt"
         loaded[case_name] = load_filemode_dfn(path)
 
-    norm = Normalize(vmin=0.0, vmax=3.0e-5)
+    norm = Normalize(vmin=0.0, vmax=2.0e-5)
     cmap = LinearSegmentedColormap.from_list(
         "teal_gold",
         ["#12343b", "#2d6a73", "#8fb9a8", "#d7c27a", "#b9770e"],
@@ -107,7 +107,7 @@ def main():
         )
 
     cbar = fig.colorbar(last_lc, ax=axes, fraction=0.035, pad=0.02)
-    cbar.set_ticks([0.0e-5, 1.0e-5, 2.0e-5, 3.0e-5])
+    cbar.set_ticks([0.0e-5, 1.0e-5, 2.0e-5])
     cbar.ax.yaxis.set_major_formatter(FuncFormatter(lambda x, pos: f"{x*1.0e6:.0f}"))
     cbar.set_label("Aperture (μm)", fontsize=10, labelpad=6)
     cbar.ax.tick_params(labelsize=10, length=3, width=0.8)
