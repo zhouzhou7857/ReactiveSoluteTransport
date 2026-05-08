@@ -307,10 +307,10 @@ USER_PUNCH 1
 -start
   10 calcite_transfer = KIN("Calcite")
   20 gypsum_transfer = KIN("Gypsum")
-  30 calcite_precip = calcite_transfer
-  40 gypsum_precip = gypsum_transfer
-  50 IF calcite_precip < 0 THEN calcite_precip = 0
-  60 IF gypsum_precip < 0 THEN gypsum_precip = 0
+  30 calcite_precip = 0
+  40 gypsum_precip = 0
+  50 IF calcite_transfer < 0 THEN calcite_precip = -calcite_transfer
+  60 IF gypsum_transfer < 0 THEN gypsum_precip = -gypsum_transfer
   70 PUNCH TOTAL_TIME
   80 PUNCH -LA("H+")
   90 PUNCH SI("Calcite")
