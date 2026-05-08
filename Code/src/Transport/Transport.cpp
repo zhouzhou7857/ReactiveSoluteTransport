@@ -1421,7 +1421,10 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	WriteDFNSnapshot(net_mesh_modified,param_full.code_path,0,0.0);
 	std::ofstream mineral_volume_output((param_full.code_path+"/Output/mineral_volume_timeseries.csv").c_str(),std::ofstream::out);
 	mineral_volume_output << std::setprecision(16)
-	                      << "time_s,step_mineral_volume_change_m3,cumulative_mineral_volume_change_m3,precipitated_volume_m3" << endl
+	                      << "time_s,step_mineral_volume_change_m3,cumulative_mineral_volume_change_m3,precipitated_volume_m3,"
+	                      << "step_calcite_volume_change_m3,cumulative_calcite_volume_change_m3,"
+	                      << "step_gypsum_volume_change_m3,cumulative_gypsum_volume_change_m3" << endl
+	                      << 0.0 << "," << 0.0 << "," << 0.0 << "," << 0.0 << ","
 	                      << 0.0 << "," << 0.0 << "," << 0.0 << "," << 0.0 << endl;
 	next_output_time += output_interval;
 	int max_output_steps = (output_interval>0.0)? (int)floor(num_param.t_injection/output_interval)+1 : 0;
@@ -1433,6 +1436,8 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	int timing_total = (total_steps_est>0)? std::min(10,total_steps_est) : 0;
 	double total_step_time = 0.0;
 	double cumulative_mineral_volume_change = 0.0;
+	double cumulative_calcite_volume_change = 0.0;
+	double cumulative_gypsum_volume_change = 0.0;
 	std::map<int,double> cumulative_segment_total_mineral_volume_change;
 	std::map<int,double> cumulative_segment_calcite_volume_change;
 	std::map<int,double> cumulative_segment_gypsum_volume_change;
@@ -1629,6 +1634,8 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 				rebuild_needed,zero_aperture_logged);
 		}
 		double step_total_mineral_volume_change = 0.0;
+		double step_total_calcite_volume_change = 0.0;
+		double step_total_gypsum_volume_change = 0.0;
 		for (std::map<int,double>::iterator it= step_mineral_volume_change.begin(); it!=step_mineral_volume_change.end(); it++){
 			if (std::isfinite(it->second)){
 				step_total_mineral_volume_change += it->second;
@@ -1637,15 +1644,19 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 		}
 		for (std::map<int,double>::iterator it= step_calcite_volume_change.begin(); it!=step_calcite_volume_change.end(); it++){
 			if (std::isfinite(it->second)){
+				step_total_calcite_volume_change += it->second;
 				cumulative_segment_calcite_volume_change[it->first] += it->second;
 			}
 		}
 		for (std::map<int,double>::iterator it= step_gypsum_volume_change.begin(); it!=step_gypsum_volume_change.end(); it++){
 			if (std::isfinite(it->second)){
+				step_total_gypsum_volume_change += it->second;
 				cumulative_segment_gypsum_volume_change[it->first] += it->second;
 			}
 		}
 		cumulative_mineral_volume_change += step_total_mineral_volume_change;
+		cumulative_calcite_volume_change += step_total_calcite_volume_change;
+		cumulative_gypsum_volume_change += step_total_gypsum_volume_change;
 
 		t_current += dt_step;
 		step_index++;
@@ -1655,7 +1666,11 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 			                      << t_current << ","
 			                      << step_total_mineral_volume_change << ","
 			                      << cumulative_mineral_volume_change << ","
-			                      << precipitated_volume << endl;
+			                      << precipitated_volume << ","
+			                      << step_total_calcite_volume_change << ","
+			                      << cumulative_calcite_volume_change << ","
+			                      << step_total_gypsum_volume_change << ","
+			                      << cumulative_gypsum_volume_change << endl;
 		}
 		if (t_current+EPSILON >= next_output_time && recorded_steps<max_output_steps){
 			RecordPositions(t_current,part_vect);

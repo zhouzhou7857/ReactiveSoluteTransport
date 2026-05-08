@@ -10,7 +10,7 @@ from collections import defaultdict
 from matplotlib.collections import LineCollection
 from matplotlib.colors import Normalize
 from matplotlib.cm import ScalarMappable
-from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullFormatter
+from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, MaxNLocator, NullFormatter, NullLocator
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +32,8 @@ INITIAL_GEOMETRY_COLOR = "#000000"
 SEGMENTATION_COLORS = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728", "#9467bd", "#8c564b", "#17becf"]
 DELETED_COLOR = "#ffff00"
 PDF_Y_SCALE = 1.0e-5
+ARRIVAL_TIME_XLIM = (1.0e3, 1.0e6)
+ARRIVAL_TIME_TICKS = [1.0e3, 1.0e4, 1.0e5, 1.0e6]
 
 
 def decade_formatter(value: float, _pos: int) -> str:
@@ -202,15 +204,16 @@ def main() -> None:
 
     for ax in axes:
         ax.set_xscale("log")
-        ax.set_xlim(left=1.0)
-        ax.xaxis.set_major_locator(LogLocator(base=10.0))
+        ax.set_xlim(*ARRIVAL_TIME_XLIM)
+        ax.xaxis.set_major_locator(FixedLocator(ARRIVAL_TIME_TICKS))
         ax.xaxis.set_major_formatter(FuncFormatter(decade_formatter))
-        ax.xaxis.set_minor_locator(LogLocator(base=10.0, subs=np.arange(2, 10) * 0.1))
+        ax.xaxis.set_minor_locator(NullLocator())
         ax.xaxis.set_minor_formatter(NullFormatter())
         ax.set_xlabel("Arrival time (s)")
         ax.grid(True, alpha=0.25)
-        ax.legend(frameon=False, loc="lower left")
         ax.tick_params(axis="y", labelsize=15)
+    axes[0].legend(frameon=False, loc="upper right")
+    axes[1].legend(frameon=False, loc="upper left")
     pdf_ylim_top = np.ceil(pdf_ymax * 1.08 / PDF_Y_SCALE) * PDF_Y_SCALE
     axes[0].set_ylim(0.0, pdf_ylim_top)
     axes[0].set_ylabel("PDF", fontsize=17)

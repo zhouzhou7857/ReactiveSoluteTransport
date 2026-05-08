@@ -244,6 +244,7 @@ delta_b = delta_V / (segment_length * thickness * 2)
 - `gypsum_fast2`
 - `custom_delta_v`
 - `rational_precipitation`
+- `coscaling_response_surface`
 
 支持的环境变量：
 
@@ -256,6 +257,12 @@ delta_b = delta_V / (segment_length * thickness * 2)
 - `RST_RATIONAL_WEIGHT`
 - `RST_RATIONAL_A10`
 - `RST_RATIONAL_A2`
+- `RST_COSCALE_TABLE`
+- `RST_INIT_CA_MOL_PER_M3`
+- `RST_INIT_ALK_MOL_PER_M3`
+- `RST_INIT_SO4_MOL_PER_M3`
+- `RST_CALCITE_MOLAR_VOLUME`
+- `RST_GYPSUM_MOLAR_VOLUME`
 - `RST_DELTA_V_VREF`
 - `RST_FRACTURE_THICKNESS`
 - `RST_USE_VP_WIDTH_CORRECTION`
@@ -319,3 +326,152 @@ delta_b = delta_V / (segment_length * thickness * 2)
 - `NetworkMeshes::ChangeApertureByRatio()`
 
 这些主要用于兼容性和历史参考，不是当前主执行路径的默认机制。
+
+## K. Calcite-Gypsum Co-Scaling 扩展
+
+V6 增加了双矿物 reduced-order chemistry 模式：
+
+```text
+RST_CHEM_MODE=coscaling_response_surface
+```
+
+该模式读取离线 PHREEQC 生成并拟合好的响应面：
+
+```text
+RST_COSCALE_TABLE=/absolute/path/to/coscaling_response_surface_params.csv
+```
+
+CSV 每行对应一个控制比值：
+
+```text
+R = alkalinity / sulfate
+```
+
+表头为：
+
+```text
+R,calcite_Pinf,calcite_w,calcite_a10,calcite_a2,gypsum_Pinf,gypsum_w,gypsum_a10,gypsum_a2
+```
+
+每个矿物使用 rational cumulative precipitation law：
+
+```text
+F_m(t,R) =
+    Pinf_m(R) * [
+        1
+        - w_m(R)*(1+a10_m(R)*t)^(-1/9)
+        - (1-w_m(R))*(1+a2_m(R)*t)^(-1)
+    ]
+```
+
+插值规则：
+
+- 在 `log(R)` 上插值；
+- `abs(Pinf)`、`a10`、`a2` 使用 log-linear interpolation；
+- `w` 使用普通线性插值并限制到 `[0,1]`；
+- 如果粒子当前 `R` 超出表格范围，则 clamp 到最近的 R，并只警告一次。
+
+双矿物模式下，每个粒子额外携带：
+
+- `ca_moles`
+- `alkalinity_moles`
+- `sulfate_moles`
+- `chemistry_R`
+
+粒子经过 segment 时：
+
+```text
+dV_calcite =
+    [F_calcite(t_end,R)-F_calcite(t_start,R)] * V_particle/Vref
+
+dV_gypsum =
+    [F_gypsum(t_end,R)-F_gypsum(t_start,R)] * V_particle/Vref
+```
+
+沉淀消耗关系：
+
+```text
+Calcite consumes: 1 Ca + 1 alkalinity/carbonate proxy
+Gypsum  consumes: 1 Ca + 1 sulfate
+```
+
+如果请求沉淀超过粒子可用 Ca、alkalinity 或 sulfate，则 calcite 和 gypsum 的沉淀体积用同一个 limiting factor 成比例缩小，保证粒子化学库存不为负。
+
+aperture 更新公式不变：
+
+```text
+dV_total = dV_calcite + dV_gypsum
+delta_b = dV_total / (segment_length * thickness * 2)
+```
+
+如果未设置 `RST_CHEM_MODE`，代码默认仍为 `single_mineral`，保持旧 gypsum-only benchmark 兼容。如果设置了 `RST_CHEM_MODE=coscaling_response_surface` 但没有提供 `RST_COSCALE_TABLE`，程序会直接报错退出。
+
+## L. 正式 Co-Scaling 数据集和复现
+
+当前正式 calcite-gypsum 数据集位于：
+
+```text
+Output/Benchmark/calcite_gypsum_coscaling_formal_20260507_182342/
+```
+
+主要脚本：
+
+- `scripts/generate_calcite_gypsum_coscaling_surface.py`
+  - 生成 10 个 R 的 PHREEQC 输入；
+  - 运行 PHREEQC；
+  - 解析 selected output；
+  - 转换为 signed mineral volume；
+  - 拟合响应面参数；
+  - 写出 `coscaling_response_surface_params.csv`。
+- `scripts/run_calcite_gypsum_coscaling_formal_PT.py`
+  - 读取响应面；
+  - 对 `R=0.010, 0.129, 0.359, 1.000` 运行 PT-DFN；
+  - 写出 mineral-specific segment outputs、time series、particle chemistry diagnostics。
+- `scripts/plot_coscaling_sensitivity_analysis.py`
+  - 生成 response-surface、dynamic R、2D DFN、comparison plots。
+
+论文图件集合和中文操作手册位于：
+
+```text
+Output/Benchmark/calcite_gypsum_coscaling_formal_20260507_182342/paper_figure_set/
+```
+
+中文复现手册：
+
+```text
+Output/Benchmark/calcite_gypsum_coscaling_formal_20260507_182342/paper_figure_set/中文操作手册.md
+```
+
+## M. 只使用单一 Gypsum Scaling 的方法
+
+不要设置双矿物模式：
+
+```bash
+unset RST_CHEM_MODE
+unset RST_COSCALE_TABLE
+unset RST_INIT_CA_MOL_PER_M3
+unset RST_INIT_ALK_MOL_PER_M3
+unset RST_INIT_SO4_MOL_PER_M3
+unset RST_CALCITE_MOLAR_VOLUME
+unset RST_GYPSUM_MOLAR_VOLUME
+```
+
+此时程序默认使用 `single_mineral`。也可以显式设置：
+
+```bash
+export RST_CHEM_MODE=single_mineral
+```
+
+复现旧 gypsum-only benchmark 时，继续使用：
+
+```bash
+python3 scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py
+```
+
+该脚本会进入 `custom_delta_v` 单矿物模式，用一条 gypsum 参考曲线 `F_ref(t)` 驱动 PT：
+
+```text
+dV_particle = [F_ref(t_end)-F_ref(t_start)] * V_particle/Vref
+```
+
+因此旧的单矿物 aperture 更新、符号约定和 benchmark 结果仍保持兼容。

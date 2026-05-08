@@ -198,3 +198,119 @@ The current run can produce:
 - `Output/pdf.txt`
 
 `DFN_raw.txt` is especially useful for inspecting the generated DFN before backbone filtering.
+
+## I. Calcite-Gypsum Co-Scaling Extension
+
+V6 adds a reduced-order two-mineral chemistry mode:
+
+```text
+RST_CHEM_MODE=coscaling_response_surface
+```
+
+This mode is configured by an offline PHREEQC response-surface CSV:
+
+```text
+RST_COSCALE_TABLE=/absolute/path/to/coscaling_response_surface_params.csv
+```
+
+The CSV contains one row per tabulated `R = alkalinity / sulfate` value:
+
+```text
+R,calcite_Pinf,calcite_w,calcite_a10,calcite_a2,gypsum_Pinf,gypsum_w,gypsum_a10,gypsum_a2
+```
+
+Each mineral uses the same rational cumulative volume law:
+
+```text
+F_m(t,R) = Pinf_m(R) *
+  [1 - w_m(R)*(1+a10_m(R)*t)^(-1/9)
+     - (1-w_m(R))*(1+a2_m(R)*t)^(-1)]
+```
+
+Parameter interpolation is performed in `log(R)`. Magnitude parameters
+`abs(Pinf)`, `a10`, and `a2` use log-linear interpolation; `w` uses linear
+interpolation and is clamped to `[0,1]`. Out-of-range `R` values are clamped to
+the nearest tabulated row with a one-time warning.
+
+Particles carry:
+
+- `ca_moles`
+- `alkalinity_moles`
+- `sulfate_moles`
+- `chemistry_R`
+
+For one particle crossing a segment:
+
+```text
+dV_calcite = [F_calcite(t_end,R)-F_calcite(t_start,R)] * V_particle/Vref
+dV_gypsum  = [F_gypsum(t_end,R)-F_gypsum(t_start,R)] * V_particle/Vref
+```
+
+Calcite precipitation consumes one Ca and one alkalinity proxy. Gypsum
+precipitation consumes one Ca and one sulfate. If requested precipitation
+exceeds particle-level availability, both mineral volume increments are scaled
+down by the same limiting factor. Particle mole inventories are clamped to
+non-negative values.
+
+The aperture update is unchanged:
+
+```text
+dV_total = dV_calcite + dV_gypsum
+delta_b = dV_total / (segment_length * thickness * 2)
+```
+
+If `RST_CHEM_MODE` is unset, the executable remains in the backward-compatible
+`single_mineral` path. If `RST_CHEM_MODE=coscaling_response_surface` is set
+without `RST_COSCALE_TABLE`, the code exits with a clear error.
+
+## J. Formal Co-Scaling Workflow
+
+The formal calcite-gypsum dataset is located at:
+
+```text
+Output/Benchmark/calcite_gypsum_coscaling_formal_20260507_182342/
+```
+
+Key scripts:
+
+- `scripts/generate_calcite_gypsum_coscaling_surface.py`
+  - generates PHREEQC input files for the R grid;
+  - runs PHREEQC;
+  - parses selected outputs;
+  - converts mineral transfers to signed volumes;
+  - fits rational-law parameters;
+  - writes `coscaling_response_surface_params.csv`.
+- `scripts/run_calcite_gypsum_coscaling_formal_PT.py`
+  - consumes the offline response surface;
+  - runs isolated PT cases for selected initial R values;
+  - writes mineral-specific segment outputs, time series, diagnostics, and plots.
+- `scripts/plot_coscaling_sensitivity_analysis.py`
+  - regenerates the response-surface, dynamic-R, 2D DFN, and comparison plots.
+
+The curated paper figure set and Chinese reproduction manual are in:
+
+```text
+Output/Benchmark/calcite_gypsum_coscaling_formal_20260507_182342/paper_figure_set/
+```
+
+## K. Single-Gypsum Compatibility Path
+
+To use the previous single-mineral gypsum scaling, do not set
+`RST_CHEM_MODE=coscaling_response_surface`. The default mode is
+`single_mineral`. The previous benchmark script remains:
+
+```bash
+python3 scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py
+```
+
+That workflow uses `RST_CHEM_MODE=custom_delta_v` and the single reference law:
+
+```text
+F_ref(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+```
+
+The per-particle contribution remains:
+
+```text
+dV_particle = [F_ref(t_end)-F_ref(t_start)] * V_particle/Vref
+```

@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullFormatter
+from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullFormatter, NullLocator
 import numpy as np
 
 
@@ -30,6 +30,8 @@ NP_RUNS = [
 INITIAL_GEOMETRY_COLOR = "#000000"
 SENSITIVITY_COLORS = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728"]
 PDF_Y_SCALE = 1.0e-5
+ARRIVAL_TIME_XLIM = (1.0e3, 1.0e6)
+ARRIVAL_TIME_TICKS = [1.0e3, 1.0e4, 1.0e5, 1.0e6]
 
 
 def decade_formatter(value: float, _pos: int) -> str:
@@ -142,15 +144,31 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
 
     for ax in axes:
         ax.set_xscale("log")
-        ax.set_xlim(left=1.0)
-        ax.xaxis.set_major_locator(LogLocator(base=10.0))
+        ax.set_xlim(*ARRIVAL_TIME_XLIM)
+        ax.xaxis.set_major_locator(FixedLocator(ARRIVAL_TIME_TICKS))
         ax.xaxis.set_major_formatter(FuncFormatter(decade_formatter))
-        ax.xaxis.set_minor_locator(LogLocator(base=10.0, subs=np.arange(2, 10) * 0.1))
+        ax.xaxis.set_minor_locator(NullLocator())
         ax.xaxis.set_minor_formatter(NullFormatter())
         ax.grid(True, alpha=0.25)
-        ax.legend(frameon=False, loc="lower left")
         ax.set_xlabel("Arrival time (s)")
         ax.tick_params(axis="y", labelsize=15)
+    axes[0].legend(frameon=False, loc="upper right")
+    if name == "reaction_dt":
+        handles, legend_labels = axes[0].get_legend_handles_labels()
+        legend_fig = plt.figure(figsize=(5.2, 1.6))
+        legend_fig.legend(
+            handles,
+            legend_labels,
+            frameon=False,
+            loc="center",
+            ncol=1,
+            fontsize=13,
+        )
+        legend_fig.savefig(out_dir / "dfn2_reaction_dt_btc_legend.png", dpi=300, bbox_inches="tight", transparent=True)
+        legend_fig.savefig(out_dir / "dfn2_reaction_dt_btc_legend.pdf", bbox_inches="tight", transparent=True)
+        plt.close(legend_fig)
+    else:
+        axes[1].legend(frameon=False, loc="upper left")
     pdf_ylim_top = np.ceil(pdf_ymax * 1.08 / PDF_Y_SCALE) * PDF_Y_SCALE
     axes[0].set_ylim(0.0, pdf_ylim_top)
     axes[0].set_ylabel("PDF", fontsize=17)
