@@ -50,7 +50,8 @@ Current default in this branch:
 
 ### 3.2 Domain file
 
-Defined by `Input/Domain_files/Domain_Description.txt`:
+Current active file example: `Input/Domain_files/Domain1.txt`  
+Parameter descriptions are documented in `Input/Domain_files/Domain_Description.txt`.
 
 - Domain size `(Lx, Ly)` [m]
 - Matrix diffusion coefficient and porosity
@@ -58,7 +59,8 @@ Defined by `Input/Domain_files/Domain_Description.txt`:
 
 ### 3.3 Simulation file
 
-Defined by `Input/Simulation_files/Simulation_Description.txt`:
+Current active file example: `Input/Simulation_files/Simulation.txt`  
+Parameter descriptions are documented in `Input/Simulation_files/Simulation_Description.txt`.
 
 - `nb_part`
 - `proba_transfer` (used with finite matrix option)
@@ -71,7 +73,8 @@ Defined by `Input/Simulation_files/Simulation_Description.txt`:
 
 ### 3.4 DFN file
 
-Defined by `Input/DFN_files/DFN_Description.txt`:
+Current active file example: `Input/DFN_files/DFN_newformat_17.txt`  
+Format descriptions are documented in `Input/DFN_files/DFN_Description.txt`.
 
 - Generation option (currently file-based)
 - Number of fractures
@@ -95,16 +98,17 @@ This project uses an Eclipse CDT generated build and expects external scientific
 ### Build (Linux Debug configuration)
 
 ```bash
-cd /home/runner/work/ReactiveSoluteTransport/ReactiveSoluteTransport/Code/Debug
+cd Code/Debug
 make all
 ```
 
 ### Run
 
-Run from `Code/Debug` so relative paths resolve to `../../Input` and `../../Output`:
+Run from `Code/Debug` so relative paths resolve to `../../Input` and `../../Output`.  
+The generated executable target name in this branch is `HeatTransport1D`.
 
 ```bash
-cd /home/runner/work/ReactiveSoluteTransport/ReactiveSoluteTransport/Code/Debug
+cd Code/Debug
 ./HeatTransport1D
 ```
 
@@ -140,4 +144,4 @@ Core files written to `Output/` include:
 ## 7) Notes for this branch
 
 - This README reflects the current **V2** branch structure and runtime flow.
-- In this sandbox environment, `make all` failed due missing external dependency headers (`CGAL/Cartesian.h`), which indicates required native dependencies must be installed/configured before local build.
+- In this sandbox environment, `make all` failed due to missing external dependency headers (`CGAL/Cartesian.h`), which indicates required native dependencies must be installed/configured before local build.
