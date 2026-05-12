@@ -144,4 +144,4 @@ Core files written to `Output/` include:
 ## 7) Notes for this branch
 
 - This README reflects the current **V2** branch structure and runtime flow.
-- Ensure external native dependencies (for example CGAL and SuiteSparse) are installed and correctly configured before building.
+- Ensure external native dependencies (e.g., CGAL and SuiteSparse) are installed and correctly configured before building.
