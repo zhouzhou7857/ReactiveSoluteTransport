@@ -86,7 +86,7 @@ Format descriptions are documented in `Input/DFN_files/DFN_Description.txt`.
 
 ### Prerequisites
 
-This project uses an Eclipse CDT generated build and expects external scientific libraries configured in `Code/.cproject` / `Code/Debug/makefile`, including:
+This project uses an Eclipse CDT-generated build and requires external scientific libraries configured in `Code/.cproject` / `Code/Debug/makefile`, including:
 
 - CGAL
 - SuiteSparse components (UMFPACK, AMD, CHOLMOD, COLAMD, CCOLAMD, CAMD, SuiteSparse_config)
@@ -104,7 +104,7 @@ make all
 
 ### Run
 
-Run from `Code/Debug` so relative paths resolve to `../../Input` and `../../Output`.  
+Run from `Code/Debug` so the executable can resolve relative paths to `../../Input` and `../../Output`.  
 The generated executable target name in this branch is `HeatTransport1D` (legacy Eclipse project/target name).
 
 ```bash
