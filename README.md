@@ -105,7 +105,7 @@ make all
 ### Run
 
 Run from `Code/Debug` so relative paths resolve to `../../Input` and `../../Output`.  
-The generated executable target name in this branch is `HeatTransport1D`.
+The generated executable target name in this branch is `HeatTransport1D` (legacy Eclipse project/target name).
 
 ```bash
 cd Code/Debug
@@ -144,4 +144,4 @@ Core files written to `Output/` include:
 ## 7) Notes for this branch
 
 - This README reflects the current **V2** branch structure and runtime flow.
-- In this sandbox environment, `make all` failed due to missing external dependency headers (`CGAL/Cartesian.h`), which indicates required native dependencies must be installed/configured before local build.
+- Ensure external native dependencies (for example CGAL and SuiteSparse) are installed and correctly configured before building.
