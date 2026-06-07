@@ -359,36 +359,36 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 	if (option!=0&&net_mesh.meshes.size()>0){
-		map<int,double> arrival_times;
-		if (transport.Particles_Transport(arrival_times,option_injection)){
+			vector<double> arrival_times;
+			if (transport.Particles_Transport(arrival_times,option_injection)){
 		        cout << "3. Result post-processing and writting" << endl;
 			int arrived = arrival_times.size();
 			int total = param.nb_part;
 			double min_arrival = 0.0;
 			double max_arrival = 0.0;
 			double mean_arrival = 0.0;
-			if (!arrival_times.empty()){
-				min_arrival = arrival_times.begin()->second;
-				max_arrival = arrival_times.begin()->second;
-				for (map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
-					double t = it->second;
-					if (t<min_arrival){min_arrival = t;}
-					if (t>max_arrival){max_arrival = t;}
-					mean_arrival += t;
+				if (!arrival_times.empty()){
+					min_arrival = arrival_times.front();
+					max_arrival = arrival_times.front();
+					for (vector<double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
+						double t = *it;
+						if (t<min_arrival){min_arrival = t;}
+						if (t>max_arrival){max_arrival = t;}
+						mean_arrival += t;
 				}
 				mean_arrival /= (double)arrival_times.size();
-			}
-			cout << "Diagnostics: arrived=" << arrived
+				}
+				cout << "Diagnostics: arrived=" << arrived
 			     << " total=" << total
 			     << " not_arrived=" << (total-arrived)
 			     << " mean_t=" << mean_arrival
 			     << " min_t=" << min_arrival
 			     << " max_t=" << max_arrival << endl;
 			int sample = 0;
-			for (map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end() && sample<5; it++,sample++){
-				cout << "Diagnostics sample arrival: particle=" << it->first
-				     << " t=" << it->second << endl;
-			}
+				for (vector<double>::iterator it=arrival_times.begin(); it!=arrival_times.end() && sample<5; it++,sample++){
+					cout << "Diagnostics sample arrival: sample=" << sample
+					     << " t=" << *it << endl;
+				}
 			transport.PrintTravelTimeSamplesAtOutputIntervals(5);
 			// 5. Results post-processing
 			auto results_start = std::chrono::steady_clock::now();

@@ -13,12 +13,46 @@
 #include <sstream>
 #include <chrono>
 #include <set>
+#include <cstdlib>
 #include "../Domain_Definition/DFNComputation.h"
 using namespace std;
 
 static const double VELOCITY_APERTURE_ZERO_THRESHOLD = 1e-10;
 
 static double ParticleInjectionTimeShare(const NumericalParam& num_param,int nb_part_tot);
+
+static bool ReadTransportEnvironmentBool(const char* name,bool& value)
+{
+	const char* env = std::getenv(name);
+	if (env==NULL){return false;}
+	string text(env);
+	if (text=="1" || text=="true" || text=="TRUE" || text=="on" || text=="ON"){
+		value = true;
+		return true;
+	}
+	if (text=="0" || text=="false" || text=="FALSE" || text=="off" || text=="OFF"){
+		value = false;
+		return true;
+	}
+	cout << "WARNING in Transport.cpp: invalid boolean value for "
+	     << name << "=" << env << endl;
+	return false;
+}
+
+static bool ReadTransportEnvironmentInt(const char* name,int& value)
+{
+	const char* env = std::getenv(name);
+	if (env==NULL){return false;}
+	char* end_ptr = NULL;
+	long parsed = std::strtol(env,&end_ptr,10);
+	if (end_ptr==env || (end_ptr!=NULL && *end_ptr!='\0')){
+		cout << "WARNING in Transport.cpp: invalid integer value for "
+		     << name << "=" << env << endl;
+		return false;
+	}
+	value = (int)parsed;
+	return true;
+}
 
 struct InitialTransportDiagnostics{
 	bool valid;
@@ -581,7 +615,9 @@ static void WriteSegmentMineralVolumeChangeCSV(const std::string& file_name,
 }
 
 static void WriteParticleChemistryStateSnapshotsCSV(const std::string& file_name,
-                                                    const std::vector<Particle>& particles)
+                                                    const std::vector<Particle>& particles,
+                                                    int stride,
+                                                    int max_rows)
 {
 	std::ofstream output(file_name.c_str(),std::ofstream::out);
 	if (!output.is_open()){
@@ -591,12 +627,17 @@ static void WriteParticleChemistryStateSnapshotsCSV(const std::string& file_name
 	}
 	output << std::setprecision(16)
 	       << "particle_id,t,mesh_index,particle_age_s,representative_volume_m3,ca_moles,alkalinity_moles,sulfate_moles,chemistry_R" << endl;
+	int written = 0;
+	if (stride<1){stride = 1;}
 	for (size_t i=0;i<particles.size();i++){
 		const Particle& pa = particles[i];
+		if (pa.no%stride!=0){continue;}
+		if (max_rows>0 && written>=max_rows){break;}
 		output << pa.no << "," << pa.t << "," << pa.mesh_index << ","
 		       << pa.particle_age << "," << pa.representative_volume << ","
 		       << pa.ca_moles << "," << pa.alkalinity_moles << ","
 		       << pa.sulfate_moles << "," << pa.chemistry_R << endl;
+		written++;
 	}
 	output.close();
 }
@@ -777,8 +818,56 @@ Transport::Transport(RngStream_a rng_tracker_,NetworkMeshes net_mesh_,Domain dom
 	net_mesh_modified = net_mesh; // added by DR on 2025/12/11
 	net_mesh_modified.Nb_passed.assign(net_mesh_modified.meshes.size(), 0);// legacy counters retained for compatibility with non-active paths
 	net_mesh_modified.last_t_update.assign(net_mesh_modified.meshes.size(), 0.0);// added by Wenyu on 2025/12/30
+	record_particle_positions = true;
+	stream_particle_positions = false;
+	particle_snapshot_stride = 1;
+	particle_snapshot_max_rows = 0;
+	position_snapshot_file_index = 0;
+	record_initial_particle_positions = true;
+	write_particle_chemistry_state_snapshots = true;
+	particle_chemistry_snapshot_stride = 1;
+	particle_chemistry_snapshot_max_rows = 0;
+	record_particle_histories = true;
+	use_projection_cache = true;
+	record_segment_times = true;
+	store_arrival_times = true;
+	use_active_only_particles = false;
+	active_particle_compact_interval = 100;
+	ReadTransportEnvironmentBool("RST_RECORD_PARTICLE_POSITIONS",record_particle_positions);
+	ReadTransportEnvironmentBool("RST_STREAM_PARTICLE_POSITIONS",stream_particle_positions);
+	ReadTransportEnvironmentInt("RST_PARTICLE_SNAPSHOT_STRIDE",particle_snapshot_stride);
+	ReadTransportEnvironmentInt("RST_PARTICLE_SNAPSHOT_MAX_ROWS",particle_snapshot_max_rows);
+	ReadTransportEnvironmentBool("RST_RECORD_INITIAL_PARTICLE_POSITIONS",record_initial_particle_positions);
+	ReadTransportEnvironmentBool("RST_WRITE_PARTICLE_CHEMISTRY_SNAPSHOTS",write_particle_chemistry_state_snapshots);
+	ReadTransportEnvironmentInt("RST_PARTICLE_CHEMISTRY_SNAPSHOT_STRIDE",particle_chemistry_snapshot_stride);
+	ReadTransportEnvironmentInt("RST_PARTICLE_CHEMISTRY_SNAPSHOT_MAX_ROWS",particle_chemistry_snapshot_max_rows);
+	ReadTransportEnvironmentBool("RST_RECORD_PARTICLE_HISTORIES",record_particle_histories);
+	ReadTransportEnvironmentBool("RST_USE_PROJECTION_CACHE",use_projection_cache);
+	ReadTransportEnvironmentBool("RST_RECORD_SEGMENT_TIMES",record_segment_times);
+	ReadTransportEnvironmentBool("RST_STORE_ARRIVAL_TIMES",store_arrival_times);
+	ReadTransportEnvironmentBool("RST_ACTIVE_ONLY_PARTICLES",use_active_only_particles);
+	ReadTransportEnvironmentInt("RST_ACTIVE_PARTICLE_COMPACT_INTERVAL",active_particle_compact_interval);
+	if (particle_snapshot_stride<1){particle_snapshot_stride = 1;}
+	if (particle_snapshot_max_rows<0){particle_snapshot_max_rows = 0;}
+	if (particle_chemistry_snapshot_stride<1){particle_chemistry_snapshot_stride = 1;}
+	if (particle_chemistry_snapshot_max_rows<0){particle_chemistry_snapshot_max_rows = 0;}
+	if (active_particle_compact_interval<1){active_particle_compact_interval = 1;}
+	cout << "Particle output settings: record_positions=" << record_particle_positions
+	     << ", stream_positions=" << stream_particle_positions
+	     << ", position_stride=" << particle_snapshot_stride
+	     << ", position_max_rows=" << particle_snapshot_max_rows
+	     << ", record_initial_positions=" << record_initial_particle_positions
+	     << ", write_chemistry_snapshots=" << write_particle_chemistry_state_snapshots
+	     << ", chemistry_stride=" << particle_chemistry_snapshot_stride
+	     << ", chemistry_max_rows=" << particle_chemistry_snapshot_max_rows
+	     << ", record_histories=" << record_particle_histories
+	     << ", use_projection_cache=" << use_projection_cache
+	     << ", record_segment_times=" << record_segment_times
+	     << ", store_arrival_times=" << store_arrival_times
+	     << ", active_only_particles=" << use_active_only_particles
+	     << ", active_compact_interval=" << active_particle_compact_interval << endl;
 
-};
+	};
 
 void Transport::WriteInitialDiagnosticsOnly(){
 	int nb_part = num_param.nb_part;
@@ -855,7 +944,9 @@ bool Transport::finite_matrix_displacement(Particle & pa){
 			Projection_Map projections_new;
 			if (!Orthogonal_Projection_M(M_init_proj.CgalPoint(),M_out.CgalPoint(),projections_new)){return false;}
 			projections=projections_new;
-			proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			if (use_projection_cache){
+				proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			}
 		}
 		// 1.1.3. Determination of the corresponding advection and diffusion times (depending on projected distance and transfer_proba_max)
 		t_advec = current_mesh.Advection_Time_Computation(M_init,projections,porosity,Dm,num_param.proba_transfer,t_max_advec);
@@ -876,7 +967,9 @@ bool Transport::finite_matrix_displacement(Particle & pa){
 			Projection_Map projections_new;
 			if (!Orthogonal_Projection_M(M_init_proj.CgalPoint(),M_out.CgalPoint(),projections_new)){return false;}
 			projections=projections_new;
-			proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			if (use_projection_cache){
+				proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			}
 		}
 
 		// 1.2.2. Displacement by diffusion
@@ -903,8 +996,10 @@ bool Transport::finite_matrix_displacement(Particle & pa){
 		// 1.2.3. Updating of particle and positions characteristics
 		pa.t += particle_time;pa.M = M_init;
 		current_mesh.distance_from_M_to_extremity(M_init, M_out);
-		Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
-		Segment_Velocities[seg_current]=current_abs_velocity;
+			if (record_segment_times){
+				Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
+				Segment_Velocities[seg_current]=current_abs_velocity;
+			}
 	}
 
 	if (nb_iter==nb_max_iter||pa.t>=num_param.t_max){cout << "Particle stopped because of nb_max_iter or t_max, simulation stopped"; pa.t=-1; return false;}
@@ -962,7 +1057,9 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 			Projection_Map projections_new;
 			if (!Orthogonal_Projection_M(M_init_proj.CgalPoint(),M_out.CgalPoint(),projections_new)){return false;}
 			projections=projections_new;
-			proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			if (use_projection_cache){
+				proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			}
 		}
 		t_advec = current_mesh.Advection_Time_Computation(M_init,projections,porosity,Dm,num_param.proba_transfer,t_max_advec);
 		if (!current_mesh.Get_Total_Time_From_Advec_Time1D(t_diff,t_advec,Dm,porosity,rng_tracker,pa.t_in_fract)){return false;}
@@ -977,7 +1074,9 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 			Projection_Map projections_new;
 			if (!Orthogonal_Projection_M(M_init_proj.CgalPoint(),M_out.CgalPoint(),projections_new)){return false;}
 			projections=projections_new;
-			proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			if (use_projection_cache){
+				proj_map_global[make_pair(M_init_proj.CgalPoint(), M_out.CgalPoint())]=projections;
+			}
 		}
 
 		bool transferred = false;
@@ -1026,8 +1125,10 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 
 		pa.t += particle_time;pa.M = M_init;
 		current_mesh.distance_from_M_to_extremity(M_init, M_out);
-		Segment_Particle_Time[seg_current].insert(pa.t);
-		Segment_Velocities[seg_current]=current_abs_velocity;
+			if (record_segment_times){
+				Segment_Particle_Time[seg_current].insert(pa.t);
+				Segment_Velocities[seg_current]=current_abs_velocity;
+			}
 	}
 
 	if (nb_iter==nb_max_iter||pa.t>=num_param.t_max){cout << "Particle stopped because of nb_max_iter or t_max, simulation stopped"; pa.t=-1; return false;}
@@ -1036,6 +1137,7 @@ bool Transport::finite_matrix_displacement_step(Particle & pa, double t_target, 
 }
 
 bool Transport::exist_in_map(pointcpp<double> pt1,pointcpp<double> pt2, Projection_Map & projections){
+	if (!use_projection_cache){return false;}
 	Projection_Map_Global::iterator it=proj_map_global.find(make_pair(pt1,pt2));
 	if (it!=proj_map_global.end()){
 		projections=it->second;
@@ -1073,7 +1175,9 @@ bool Transport::infinite_matrix_displacement(Particle & pa){
 			pa.L_in_fract+=fabs(current_mesh.velocity)*advection_time;
 		}
 		pair<pointcpp<double>,pointcpp<double> > seg_current=make_pair(M_init, M_out);
-		Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
+		if (record_segment_times){
+			Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
+		}
 	 }
 	return true;
 }
@@ -1152,7 +1256,9 @@ bool Transport::infinite_matrix_displacement_step(Particle & pa, double t_target
 		moved_distances[pa.mesh_index]+=traversed_length;
 	}
 	pair<pointcpp<double>,pointcpp<double> > seg_current=make_pair(M_init, M_out);
-	Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
+		if (record_segment_times){
+			Segment_Particle_Time[seg_current].insert(pa.t); // when the particle reaches another position
+		}
 	return true;
 }
 
@@ -1385,7 +1491,9 @@ bool Transport::particle_displacement_step(Particle & pa, double dt_step, std::m
 				}
 				return false;
 			}
-			pa.mesh_history.push_back(pa.mesh_index);
+				if (record_particle_histories){
+					pa.mesh_history.push_back(pa.mesh_index);
+				}
 			pa.prev_mesh_index = pa.mesh_index;
 			pa.mesh_index = new_mesh_index;
 			if (mesh_current.fracture_index!=net_mesh[new_mesh_index].fracture_index){
@@ -1398,13 +1506,29 @@ bool Transport::particle_displacement_step(Particle & pa, double dt_step, std::m
 	return cont_disp;
 }
 
-bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_injection){
+bool Transport::Particles_Transport(vector<double> & arrival_times,int option_injection){
 	// 0. Variables
 	int nb_part=num_param.nb_part;
-	double particle_time_share = ParticleInjectionTimeShare(num_param,nb_part);
-	WriteInitialDiagnosticsOnly();
-	// 1. Particles initialization and injection on the left border
-	vector<Particle> part_vect = Particles_Injection(option_injection);
+		double particle_time_share = ParticleInjectionTimeShare(num_param,nb_part);
+		WriteInitialDiagnosticsOnly();
+		// 1. Particles initialization and injection on the left border
+		vector<Particle> part_vect;
+		double dt_inject = 0.0;
+		if (num_param.t_injection>0.0 && nb_part>1){
+			dt_inject = num_param.t_injection/(double)(nb_part-1);
+		}
+		if (use_active_only_particles){
+			int reserve_count = (int)std::min((long long)nb_part,1000000LL);
+			part_vect.reserve(reserve_count);
+			if (num_param.t_injection>0.0){
+				cout << "Continuous injection enabled: t_injection=" << num_param.t_injection
+				     << ", dt_inject=" << dt_inject << endl;
+			}
+			cout << "Active-only particle storage enabled: reserve=" << reserve_count << endl;
+		}
+		else{
+			part_vect = Particles_Injection(option_injection);
+		}
 	// 2. Particle displacement
 	// Modified by Wenyu on 2026/1/8: use reaction time step and output interval
 	double dt_step = num_param.reaction_dt;
@@ -1439,10 +1563,13 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 	double cumulative_calcite_volume_change = 0.0;
 	double cumulative_gypsum_volume_change = 0.0;
 	std::map<int,double> cumulative_segment_total_mineral_volume_change;
-	std::map<int,double> cumulative_segment_calcite_volume_change;
-	std::map<int,double> cumulative_segment_gypsum_volume_change;
-	std::set<int> zero_aperture_logged;
-	// Modified by Wenyu on 2026/1/13: loop over reaction time steps
+		std::map<int,double> cumulative_segment_calcite_volume_change;
+		std::map<int,double> cumulative_segment_gypsum_volume_change;
+		std::set<int> zero_aperture_logged;
+		int next_particle_to_inject = 0;
+		std::vector<int> active_indices;
+		std::vector<int> pending_reinjection_indices;
+		// Modified by Wenyu on 2026/1/13: loop over reaction time steps
 	{
 		std::map<int,pointcpp<double> > init_pos;
 		CollectInputPositions(net_mesh_modified,domain,init_pos);
@@ -1495,18 +1622,61 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 		auto step_start = std::chrono::steady_clock::now();
 		bool any_active = false;
 		bool rebuild_needed = false;
-		std::map<int,double> step_mineral_volume_change;
-		std::map<int,double> step_calcite_volume_change;
-		std::map<int,double> step_gypsum_volume_change;
-		std::vector<int> ready_indices;
-		for (int i=0;i<nb_part;i++){
-			if (part_vect[i].t==-1){continue;}
-			if (part_vect[i].mesh_index==-1 && part_vect[i].t<=t_current+EPSILON){
-				ready_indices.push_back(i);
+			std::map<int,double> step_mineral_volume_change;
+			std::map<int,double> step_calcite_volume_change;
+			std::map<int,double> step_gypsum_volume_change;
+			std::vector<int> ready_indices;
+			std::vector<int> remaining_reinjection_indices;
+			for (size_t i=0;i<pending_reinjection_indices.size();i++){
+				int idx = pending_reinjection_indices[i];
+				if (idx<0 || idx>=nb_part){continue;}
+				if (part_vect[idx].t==-1){continue;}
+				if (part_vect[idx].mesh_index==-1 && part_vect[idx].t<=t_current+EPSILON){
+					ready_indices.push_back(idx);
+				}
+				else{
+					remaining_reinjection_indices.push_back(idx);
+				}
+				}
+				pending_reinjection_indices.swap(remaining_reinjection_indices);
+				if (use_active_only_particles){
+					while (next_particle_to_inject<nb_part){
+						double t_inject = (num_param.t_injection>0.0)? (next_particle_to_inject*dt_inject) : 0.0;
+						if (t_inject>t_current+EPSILON){break;}
+						Particle pa;
+						pa.M = pointcpp<double>(NOT_DEFINED,NOT_DEFINED);
+						pa.mesh_index = -1;
+						pa.prev_mesh_index = -1;
+						pa.mesh_history.clear();
+						pa.intersection_history.clear();
+						pa.t = t_inject;
+						pa.t_injection = t_inject;
+						pa.particle_age = 0.0;
+						pa.no = next_particle_to_inject;
+						pa.L_in_fract = 0.0;
+						pa.t_in_fract = 0.0;
+						pa.t_in_fract_prev = 0.0;
+						pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
+						pa.representative_volume = 0.0;
+						InitializeParticleChemistryState(pa,pa.representative_volume);
+						part_vect.push_back(pa);
+						ready_indices.push_back((int)part_vect.size()-1);
+						next_particle_to_inject++;
+					}
+				}
+				else{
+					while (next_particle_to_inject<nb_part
+					       && part_vect[next_particle_to_inject].t!=-1
+					       && part_vect[next_particle_to_inject].t<=t_current+EPSILON){
+						ready_indices.push_back(next_particle_to_inject);
+						next_particle_to_inject++;
+					}
+				}
+			if (ready_indices.size()>1){
+				std::sort(ready_indices.begin(),ready_indices.end());
 			}
-		}
-		if (!ready_indices.empty()){
-			std::map<int,pointcpp<double> > init_pos;
+			if (!ready_indices.empty()){
+				std::map<int,pointcpp<double> > init_pos;
 			CollectInputPositions(net_mesh_modified,domain,init_pos);
 			if (option_injection==1 && !init_pos.empty()){
 				double min_dist = 1e9;
@@ -1584,42 +1754,87 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 							pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
 							pa.representative_volume = ComputeParticleRepresentativeVolumeAtInjection(net_mesh_modified,mesh_ids[i],particle_time_share);
 							InitializeParticleChemistryState(pa,pa.representative_volume);
-							Initial_Position_Particles[pa.no] = pa.M;
-							idx++;
+								if (record_initial_particle_positions){
+									Initial_Position_Particles[pa.no] = pa.M;
+								}
+								active_indices.push_back(ready_indices[idx]);
+								idx++;
+							}
 						}
 					}
 				}
 			}
-		}
-		for (int i=0;i<nb_part;i++){
-			Particle & pa = part_vect[i];
-			if (!std::isfinite(pa.t)){
-				cout << "WARNING in Particles_Transport (Transport.cpp): particle time is NaN, reassign to inlet: particle="
-				     << pa.no << " mesh_index=" << pa.mesh_index << endl;
-				ResetParticleForInlet(pa,t_current);
-				continue;
-			}
-			if (pa.t==-1){continue;}
-			if (pa.mesh_index==-1){continue;}
-			if (pa.t>t_current+EPSILON){continue;}
-			any_active = true;
-			std::map<int,double> moved_distances;
-			if (!particle_displacement_step(pa,dt_step,moved_distances,step_mineral_volume_change,
-				step_calcite_volume_change,step_gypsum_volume_change)){return false;}
-			if (pa.t!=-1 && domain.on_output_limit(pa.M)){
-				if (std::isfinite(pa.t)){
-					arrival_times[pa.no]=pa.t;
-					pa.t=-1;
+			size_t active_write = 0;
+			for (size_t active_read=0;active_read<active_indices.size();active_read++){
+				int i = active_indices[active_read];
+				Particle & pa = part_vect[i];
+				if (!std::isfinite(pa.t)){
+					cout << "WARNING in Particles_Transport (Transport.cpp): particle time is NaN, reassign to inlet: particle="
+					     << pa.no << " mesh_index=" << pa.mesh_index << endl;
+					ResetParticleForInlet(pa,t_current);
+					pending_reinjection_indices.push_back(i);
+					continue;
 				}
+				if (pa.t==-1){continue;}
+				if (pa.mesh_index==-1){
+					pending_reinjection_indices.push_back(i);
+					continue;
+				}
+				if (pa.t>t_current+EPSILON){
+					active_indices[active_write++] = i;
+					continue;
+				}
+				any_active = true;
+				std::map<int,double> moved_distances;
+				if (!particle_displacement_step(pa,dt_step,moved_distances,step_mineral_volume_change,
+					step_calcite_volume_change,step_gypsum_volume_change)){return false;}
+				if (pa.t!=-1 && domain.on_output_limit(pa.M)){
+					if (std::isfinite(pa.t)){
+							if (store_arrival_times){
+								arrival_times.push_back(pa.t);
+							}
+						pa.t=-1;
+					}
 				else{
 					cout << "WARNING in Particles_Transport (Transport.cpp): particle time NaN at output, reassign to inlet: particle="
 					     << pa.no << " mesh_index=" << pa.mesh_index << endl;
-					ResetParticleForInlet(pa,t_current);
+						ResetParticleForInlet(pa,t_current);
+					}
 				}
-			}
-		}
+				if (pa.t!=-1 && pa.mesh_index==-1){
+					pending_reinjection_indices.push_back(i);
+				}
+				else if (pa.t!=-1){
+					active_indices[active_write++] = i;
+				}
+				}
+				active_indices.resize(active_write);
+				if (use_active_only_particles && active_particle_compact_interval>0
+				    && step_index>0 && step_index%active_particle_compact_interval==0){
+					std::vector<Particle> compacted_particles;
+					compacted_particles.reserve(active_indices.size()+pending_reinjection_indices.size());
+					std::vector<int> compacted_active_indices;
+					compacted_active_indices.reserve(active_indices.size());
+					for (size_t idx=0;idx<active_indices.size();idx++){
+						int old_index = active_indices[idx];
+						if (old_index<0 || old_index>=(int)part_vect.size()){continue;}
+						compacted_active_indices.push_back((int)compacted_particles.size());
+						compacted_particles.push_back(part_vect[old_index]);
+					}
+					std::vector<int> compacted_pending_indices;
+					compacted_pending_indices.reserve(pending_reinjection_indices.size());
+					for (size_t idx=0;idx<pending_reinjection_indices.size();idx++){
+						int old_index = pending_reinjection_indices[idx];
+						if (old_index<0 || old_index>=(int)part_vect.size()){continue;}
+						compacted_pending_indices.push_back((int)compacted_particles.size());
+						compacted_particles.push_back(part_vect[old_index]);
+					}
+					part_vect.swap(compacted_particles);
+					active_indices.swap(compacted_active_indices);
+					pending_reinjection_indices.swap(compacted_pending_indices);
+				}
 
-		// Operator splitting:
+			// Operator splitting:
 		// 1. transport computed local DeltaV contributions during particle motion
 		// 2. this loop applies the accumulated segment totals to aperture
 		for (std::map<int,double>::iterator it= step_mineral_volume_change.begin(); it!=step_mineral_volume_change.end(); it++){
@@ -1823,20 +2038,35 @@ bool Transport::Particles_Transport(map<int,double> & arrival_times,int option_i
 			cumulative_segment_gypsum_volume_change);
 		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_total_mineral_volume_change.csv",
 			cumulative_segment_total_mineral_volume_change);
-		WriteParticleChemistryStateSnapshotsCSV(param_full.code_path+"/Output/particle_chemistry_state_snapshots.csv",
-			part_vect);
+		if (write_particle_chemistry_state_snapshots){
+			WriteParticleChemistryStateSnapshotsCSV(param_full.code_path+"/Output/particle_chemistry_state_snapshots.csv",
+				part_vect,particle_chemistry_snapshot_stride,particle_chemistry_snapshot_max_rows);
+		}
 	}
 	cout << "Timing total for all steps: " << total_step_time << " s" << endl;
 	return true;
 }
 // Modified by Wenyu on 2026/1/8: Record particle positions at specific time
 void Transport::RecordPositions(double time, const std::vector<Particle>& parts){
+	if (!record_particle_positions){return;}
+	if (stream_particle_positions){
+		WritePositionSnapshotCSV(time,parts);
+		return;
+	}
 	std::vector<ParticleSnapshot> snapshots;
-	snapshots.reserve(parts.size());
+	if (particle_snapshot_max_rows>0){
+		snapshots.reserve((size_t)particle_snapshot_max_rows);
+	}
+	else{
+		snapshots.reserve(parts.size());
+	}
+	int written = 0;
 	for (size_t i=0;i<parts.size();i++){
 		if (parts[i].t==-1){continue;}
 		if (parts[i].mesh_index==-1){continue;}
 		if (parts[i].t>time+EPSILON){continue;}
+		if (parts[i].no%particle_snapshot_stride!=0){continue;}
+		if (particle_snapshot_max_rows>0 && written>=particle_snapshot_max_rows){break;}
 		ParticleSnapshot snap;
 		snap.no = parts[i].no;
 		snap.mesh_index = parts[i].mesh_index;
@@ -1849,11 +2079,45 @@ void Transport::RecordPositions(double time, const std::vector<Particle>& parts)
 		snap.t_injection = parts[i].t_injection;
 		snap.M = parts[i].M;
 		snapshots.push_back(snap);
+		written++;
 	}
 	Position_Time_Particles[time]=snapshots;
 }
+
+void Transport::WritePositionSnapshotCSV(double time, const std::vector<Particle>& parts){
+	std::ostringstream name_stream;
+	name_stream << param_full.code_path << "/Output/particle_positions_t"
+	            << std::setw(6) << std::setfill('0') << position_snapshot_file_index << ".csv";
+	std::string file_name = name_stream.str();
+	std::ofstream output(file_name.c_str(), std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WritePositionSnapshotCSV (Transport.cpp): cannot open file " << file_name << endl;
+		return;
+	}
+	output << std::setprecision(16)
+	       << "time,particle_id,x,y,mesh_index,mesh_index_original" << endl;
+	int written = 0;
+	for (size_t i=0;i<parts.size();i++){
+		if (parts[i].t==-1){continue;}
+		if (parts[i].mesh_index==-1){continue;}
+		if (parts[i].t>time+EPSILON){continue;}
+		if (parts[i].no%particle_snapshot_stride!=0){continue;}
+		if (particle_snapshot_max_rows>0 && written>=particle_snapshot_max_rows){break;}
+		int original_mesh_index = -1;
+		if (parts[i].mesh_index>=0){
+			original_mesh_index = net_mesh_modified.return_mesh(parts[i].mesh_index).original_mesh_index;
+		}
+		output << time << "," << parts[i].no << "," << parts[i].M.i << "," << parts[i].M.j
+		       << "," << parts[i].mesh_index
+		       << "," << original_mesh_index << endl;
+		written++;
+	}
+	output.close();
+	position_snapshot_file_index++;
+}
 // Modified by Wenyu on 2026/1/8: Write particle position snapshots to CSV files
 void Transport::WritePositionSnapshotsCSV(const std::string& output_path) const{
+	if (!record_particle_positions || stream_particle_positions){return;}
 	int file_index = 0;
 	for (std::map<double,std::vector<ParticleSnapshot> >::const_iterator it=Position_Time_Particles.begin();
 	it!=Position_Time_Particles.end(); it++){

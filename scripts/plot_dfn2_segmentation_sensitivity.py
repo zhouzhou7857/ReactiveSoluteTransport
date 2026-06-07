@@ -26,11 +26,27 @@ RUNS = [
     ("n=5", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_seg_n5_dp100Pa_rdt1e03"),
     ("n=6", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_seg_n6_dp100Pa_rdt1e03"),
     ("n=7", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_seg_n7_dp100Pa_rdt1e03"),
+    ("n=8", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_seg_n8_dp100Pa_rdt1e03"),
+    ("n=9", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_seg_n9_dp100Pa_rdt1e03"),
 ]
+REFERENCE_INITIAL_ROOT = OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_dp100Pa_rdt1e03_rdt1e03"
+REFERENCE_LABEL = "Initial geometry"
 
 INITIAL_GEOMETRY_COLOR = "#000000"
-SEGMENTATION_COLORS = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728", "#9467bd", "#8c564b", "#17becf"]
+SEGMENTATION_COLORS = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728", "#9467bd", "#8c564b", "#17becf", "#7f7f7f", "#bcbd22"]
 DELETED_COLOR = "#ffff00"
+PDF_LEGEND_KW = {
+    "frameon": False,
+    "loc": "upper right",
+    "fontsize": 10,
+    "ncol": 2,
+    "columnspacing": 0.8,
+    "borderaxespad": 0.25,
+    "handlelength": 1.35,
+    "handletextpad": 0.35,
+    "labelspacing": 0.2,
+}
+CDF_LEGEND_KW = {**PDF_LEGEND_KW, "loc": "upper left"}
 PDF_Y_SCALE = 1.0e-5
 ARRIVAL_TIME_XLIM = (1.0e3, 1.0e6)
 ARRIVAL_TIME_TICKS = [1.0e3, 1.0e4, 1.0e5, 1.0e6]
@@ -161,18 +177,17 @@ def main() -> None:
         }
     )
 
-    initial_ref = load_curve(RUNS[0][1] / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
-    initial_ref_pdf = load_curve(RUNS[0][1] / "btc_cases" / CASE / "initial" / "raw_output" / "pdf.txt")
+    initial_ref = load_curve(REFERENCE_INITIAL_ROOT / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
+    initial_ref_pdf = load_curve(REFERENCE_INITIAL_ROOT / "btc_cases" / CASE / "initial" / "raw_output" / "pdf.txt")
     initial_ref_pdf = initial_ref_pdf[initial_ref_pdf[:, 0] > 0.0]
 
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.6))
-    axes[0].plot(initial_ref_pdf[:, 0], initial_ref_pdf[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label="Initial geometry")
-    axes[1].plot(initial_ref[:, 0], initial_ref[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label="Initial geometry")
+    axes[0].plot(initial_ref_pdf[:, 0], initial_ref_pdf[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label=REFERENCE_LABEL)
+    axes[1].plot(initial_ref[:, 0], initial_ref[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label=REFERENCE_LABEL)
 
     metrics = []
     pdf_ymax = float(np.nanmax(initial_ref_pdf[:, 1])) if initial_ref_pdf.size else 0.0
     for (label, root), color in zip(RUNS, SEGMENTATION_COLORS):
-        initial = load_curve(root / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
         final = load_curve(root / "btc_cases" / CASE / "final" / "raw_output" / "cdf.txt")
         final_pdf = load_curve(root / "btc_cases" / CASE / "final" / "raw_output" / "pdf.txt")
         final_pdf = final_pdf[final_pdf[:, 0] > 0.0]
@@ -196,9 +211,9 @@ def main() -> None:
                 "nb_part": int(summary["nb_part"]),
                 "min_delta_aperture_um": float(np.nanmin(active_delta_um)),
                 "mean_delta_aperture_um": float(np.nanmean(active_delta_um)),
-                "btc_cdf_l1_vs_own_initial": cdf_l1(initial, final),
-                "dt50_s_vs_own_initial": quantile(final, 0.5) - quantile(initial, 0.5),
-                "dt90_s_vs_own_initial": quantile(final, 0.9) - quantile(initial, 0.9),
+                "btc_cdf_l1_vs_reference_initial": cdf_l1(initial_ref, final),
+                "dt50_s_vs_reference_initial": quantile(final, 0.5) - quantile(initial_ref, 0.5),
+                "dt90_s_vs_reference_initial": quantile(final, 0.9) - quantile(initial_ref, 0.9),
             }
         )
 
@@ -212,8 +227,8 @@ def main() -> None:
         ax.set_xlabel("Arrival time (s)")
         ax.grid(True, alpha=0.25)
         ax.tick_params(axis="y", labelsize=15)
-    axes[0].legend(frameon=False, loc="upper right")
-    axes[1].legend(frameon=False, loc="upper left")
+    axes[0].legend(**PDF_LEGEND_KW)
+    axes[1].legend(**CDF_LEGEND_KW)
     pdf_ylim_top = np.ceil(pdf_ymax * 1.08 / PDF_Y_SCALE) * PDF_Y_SCALE
     axes[0].set_ylim(0.0, pdf_ylim_top)
     axes[0].set_ylabel("PDF", fontsize=17)
@@ -231,9 +246,9 @@ def main() -> None:
     fig, axes = plt.subplots(1, 3, figsize=(12.0, 3.8))
     x = np.arange(len(metrics))
     labels = [row["segmentation"] for row in metrics]
-    axes[0].bar(x, [row["btc_cdf_l1_vs_own_initial"] for row in metrics], color=SEGMENTATION_COLORS)
-    axes[1].bar(x, [row["dt50_s_vs_own_initial"] / 86400.0 for row in metrics], color=SEGMENTATION_COLORS)
-    axes[2].bar(x, [row["dt90_s_vs_own_initial"] / 86400.0 for row in metrics], color=SEGMENTATION_COLORS)
+    axes[0].bar(x, [row["btc_cdf_l1_vs_reference_initial"] for row in metrics], color=SEGMENTATION_COLORS)
+    axes[1].bar(x, [row["dt50_s_vs_reference_initial"] / 86400.0 for row in metrics], color=SEGMENTATION_COLORS)
+    axes[2].bar(x, [row["dt90_s_vs_reference_initial"] / 86400.0 for row in metrics], color=SEGMENTATION_COLORS)
     axes[0].set_ylabel(r"$\langle |CDF_f-CDF_i| \rangle$")
     axes[1].set_ylabel(r"$\Delta t_{50}$ [days]")
     axes[2].set_ylabel(r"$\Delta t_{90}$ [days]")
@@ -256,7 +271,7 @@ def main() -> None:
     ax.set_xlabel(r"Aperture reduction, $-\Delta b$ [$\mu$m]")
     ax.set_ylabel("Probability density")
     ax.grid(True, alpha=0.25)
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, loc="upper right", fontsize=9)
     fig.tight_layout()
     fig.savefig(OUT_DIR / "dfn2_segmentation_aperture_reduction_distribution.png", dpi=300)
     fig.savefig(OUT_DIR / "dfn2_segmentation_aperture_reduction_distribution.pdf")
@@ -295,7 +310,7 @@ def main() -> None:
     norm = Normalize(vmin=-5.0, vmax=0.0)
     cmap = plt.get_cmap("coolwarm").copy()
 
-    fig, axes = plt.subplots(1, len(map_data), figsize=(12.2, 3.05))
+    fig, axes = plt.subplots(1, len(map_data), figsize=(max(12.2, 1.72 * len(map_data)), 3.05))
     fig.subplots_adjust(left=0.055, right=0.9, bottom=0.19, top=0.82, wspace=0.16)
     for idx, (ax, (label, init, delta_b, deleted)) in enumerate(zip(axes, map_data)):
         normal = ~deleted

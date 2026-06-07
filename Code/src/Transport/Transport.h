@@ -72,6 +72,21 @@ public:
 	PhysicsParam phys_param;
 	NumericalParam num_param;
 	Parameters param_full;
+	bool record_particle_positions;
+	bool stream_particle_positions;
+	int particle_snapshot_stride;
+	int particle_snapshot_max_rows;
+	int position_snapshot_file_index;
+	bool record_initial_particle_positions;
+	bool write_particle_chemistry_state_snapshots;
+	int particle_chemistry_snapshot_stride;
+	int particle_chemistry_snapshot_max_rows;
+	bool record_particle_histories;
+	bool use_projection_cache;
+	bool record_segment_times;
+	bool store_arrival_times;
+	bool use_active_only_particles;
+	int active_particle_compact_interval;
 	Distribution Transfer_Time_Distribution;	///< Transfer time distributions
 	std::map<int,pointcpp<double> > Initial_Position_Particles;
 	std::map<double,std::vector<ParticleSnapshot> > Position_Time_Particles;
@@ -94,8 +109,9 @@ public:
 	bool particle_displacement(Particle&);
 	bool particle_displacement_step(Particle&,double,std::map<int,double>&,std::map<int,double>&,
 			std::map<int,double>&,std::map<int,double>&);
-	bool Particles_Transport(std::map<int,double>&,int option_injection=0);
+	bool Particles_Transport(std::vector<double>&,int option_injection=0);
 	void RecordPositions(double,const std::vector<Particle>&);
+	void WritePositionSnapshotCSV(double,const std::vector<Particle>&);
 	void WritePositionSnapshotsCSV(const std::string&) const;
 	void PrintTravelTimeSamplesAtOutputIntervals(int max_samples=5) const;
 	double Get_Total_Time_From_Advec_Time(double,double,double,double);

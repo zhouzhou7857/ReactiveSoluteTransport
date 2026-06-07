@@ -14,13 +14,24 @@ and adds an offline-response-surface calcite-gypsum co-scaling mode.
 
 ## Core Chemistry Mechanism (Simple)
 
-This version uses one shared reference reaction curve, then scales it for each particle by the representative injected volume.
+This version uses one shared reference reaction curve, then scales it for each
+particle by the representative injected volume. The executable does not decide
+how the PHREEQC reference system is defined; that choice is made by the driver
+script that generates the PHREEQC input and the simulation `Vref`.
 
 1. Build a reference cumulative curve from PHREEQC: `F_ref(t)`.
-We used an empirical equation (Rosenberg et al, 2011) that was fitted by a two-stage ational curve : P(t)=P∞​[1−w(1+τ10​t​)−1/9−(1−w)(1+τ2​t​)−1])
-In PHREEQC, V_ref is set as the total volume of injection fluid. Surface reaction area is set as the surface area of fracture.
 
-3. For a transport step from `t_start` to `t_end`, compute:
+   The current gypsum precipitation workflows fit PHREEQC selected output with
+   a double-exponential cumulative volume law:
+
+   ```text
+   F_ref(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+   ```
+
+   `rational_precipitation` is also available when rational-law parameters are
+   already known.
+
+2. For a transport step from `t_start` to `t_end`, compute:
 
 ```text
 DeltaV_ref = F_ref(t_end) - F_ref(t_start)
@@ -35,6 +46,24 @@ DeltaV_particle = DeltaV_ref * (V_particle / V_ref)
 4. Convert `DeltaV_particle` to aperture change and update DFN.
 
 For gypsum precipitation, `DeltaV` is negative (mineral accumulates in fracture void space), so aperture decreases over time.
+
+Three gypsum reference-system choices are currently documented:
+
+- legacy total-injection workflow:
+  `V_ref = Q_in * t_injection`, and PHREEQC surface area is the active DFN
+  two-wall fracture area;
+- historical single-particle workflow:
+  `V_ref = V_particle`, and PHREEQC surface area is
+  `A_ref = A_particle = 2 * V_particle^(2/3)`;
+- current manuscript total-injection initial-A/V workflow:
+  `V_ref = V_total = Q_in * t_injection`, and PHREEQC surface area is
+  `A_ref = V_ref * 2 / b_mean_initial`, where `b_mean_initial` is the
+  length-weighted mean initial aperture. This preserves the initial local
+  fracture area-to-water-volume ratio while keeping PHREEQC independent of
+  particle number.
+
+The PT algorithm is unchanged in all cases. Only the PHREEQC reference system,
+`F_ref(t)`, and `V_ref` differ.
 
 ## Calcite-Gypsum Co-Scaling Mode
 
@@ -122,24 +151,65 @@ python3 scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py
 
 That workflow normally runs `RST_CHEM_MODE=custom_delta_v`, using one reference
 gypsum curve `F_ref(t)` and scaling each particle by `V_particle / V_ref`.
+It uses the legacy total-injection reference volume and whole-DFN reactive area.
+
+For the current manuscript gypsum workflow, use:
+
+```bash
+RST_RUN_TAG=Manuscript_total_initial_AoverV_seg_n4_rdt100_YYYYMMDD_HHMMSS \
+RST_PHREEQC_REFERENCE_MODE=total_initial_aoverv \
+RST_PRESSURE_DROP_PA=100 \
+RST_T_INJECTION=1e7 \
+RST_T_TOTAL=1e7 \
+RST_CA_MMOL_PER_KGW=150 \
+RST_S6_MMOL_PER_KGW=150 \
+RST_NB_PART=1000000 \
+RST_REACTION_DT=100 \
+RST_SEGMENTATION_N=4 \
+python3 scripts/run_manuscript_single_particle_segmentation.py
+```
+
+This workflow regenerates `n=4` segmented input DFNs, runs precheck,
+generates a PHREEQC system using the total injected reference water volume and
+the initial fracture geometry ratio
+(`V_ref = Q_in*t_injection`, `A_ref = V_ref*2/b_mean_initial`), fits the gypsum
+cumulative curve, runs reactive PT-RTM, then runs separate pure-transport
+initial/final BTC calculations.
 
 ## Main Workflow
 
 1. Read domain/simulation/DFN inputs.
-2. Build DFN and solve flow. (Pre-processes)
-3. Run PHREEQC model, get the cumulative volume function.
-4. Run particle transport.
-5. Couple chemistry volume change to aperture update.
-6. Recompute flow after geometry evolution.
-7. Export BTC, particle snapshots, and DFN evolution.
+2. Build or load the DFN; the manuscript workflow first creates `n=4`
+   segmented file-mode DFNs.
+3. Run precheck to estimate inlet flux, particle volume, and velocity.
+4. Run PHREEQC and fit the cumulative mineral-volume function.
+5. Run reactive particle transport with `reaction_dt`.
+6. Couple chemistry volume change to aperture update and recompute flow when
+   geometry changes.
+7. Run separate initial/final pure-transport BTC simulations.
+8. Export summaries, validation files, BTCs, particle snapshots, DFN evolution,
+   and paper figures.
 
 ## Latest Benchmark Result Folders
 
-The latest single-gypsum benchmark case folder in `Output` is:
+The latest manuscript total-injection initial-A/V gypsum benchmark folders in
+`Output` are:
+
+`Output/Manuscript_gypsum_single_fracture_total_reference_initial_AoverV_benchmarks_20260606_124500/`
+
+The current DFN sensitivity reruns use the same reference-system algorithm and
+store their results under folders beginning with:
+
+`Output/Manuscript_dfn3_reaction_dt_sensitivity_total_initial_AoverV_`
+
+`Output/Manuscript_dfn3_particle_number_sensitivity_total_initial_AoverV_`
+
+These folders include summaries, validation reports, fitted PHREEQC curves,
+initial/final BTCs, paper mechanism figures, and archived script snapshots.
+
+The older single-gypsum total-injection benchmark folder is:
 
 `Output/benchmark_gypsum_single_fracture_10cm_ap5mm_total_injection_reference_volume_precipitation_20260426_174012/`
-
-This folder includes case index, summaries, validation report, fitted PHREEQC curves, and archived script snapshots.
 
 The latest calcite-gypsum co-scaling benchmark folder is:
 

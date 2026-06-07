@@ -168,7 +168,7 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
     v_norm = Normalize(vmin=0.0, vmax=18.0e-6)
     v_cmap = plt.get_cmap("coolwarm")
 
-    r_norm = Normalize(vmin=0.0, vmax=10.0)
+    r_norm = Normalize(vmin=0.0, vmax=12.0)
     r_cmap = plt.get_cmap("magma")
     deleted_color = "#2ca02c"
 
@@ -180,6 +180,8 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
             if positive.size:
                 pdf_ymax = max(pdf_ymax, float(np.nanmax(positive[:, 1])))
     pdf_ymax *= 1.08
+    pdf_scale = 1.0e-5
+    pdf_ticks = np.arange(0.0, 10.0 + 0.1, 2.0) * pdf_scale
 
     fig, axes = plt.subplots(3, 3, figsize=(10.4, 8.9))
     fig.subplots_adjust(left=0.07, right=0.88, top=0.94, bottom=0.08, wspace=0.16, hspace=0.28)
@@ -219,8 +221,19 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
         ax.plot(pdf0_positive[:, 0], pdf0_positive[:, 1], color="#4C78A8", lw=2.1, label="Initial")
         ax.plot(pdf1_positive[:, 0], pdf1_positive[:, 1], color="#F28E2B", lw=2.1, ls="--", label="Final")
         ax.set_xscale("log")
-        ax.set_xlim(left=1.0)
+        ax.set_xlim(1.0e3, 1.0e6)
         ax.set_ylim(0.0, pdf_ymax)
+        ax.set_yticks(pdf_ticks)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y / pdf_scale:.0f}"))
+        ax.text(
+            -0.02,
+            1.0,
+            r"$\times 10^{-5}$",
+            transform=ax.transAxes,
+            ha="right",
+            va="center",
+            fontsize=11,
+        )
         ax.set_xlabel("Arrival time (s)", fontsize=12)
         if col == 0:
             ax.set_ylabel("PDF", fontsize=12)
@@ -238,7 +251,7 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
     cbar.set_label("u (m/s)", fontsize=12)
     sm = ScalarMappable(norm=r_norm, cmap=r_cmap)
     cbar = fig.colorbar(sm, ax=axes[1, :], fraction=0.025, pad=0.015)
-    cbar.set_ticks(np.linspace(0.0, 10.0, 6))
+    cbar.set_ticks(np.linspace(0.0, 12.0, 7))
     cbar.ax.tick_params(labelsize=11)
     cbar.set_label(r"$-\Delta b$ ($\mu$m)", fontsize=12)
     save(fig, "paper_fig_mechanism_overview")
@@ -248,7 +261,7 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
     v_norm = Normalize(vmin=0.0, vmax=18.0e-6)
     v_cmap = plt.get_cmap("coolwarm")
 
-    r_norm = Normalize(vmin=0.0, vmax=10.0)
+    r_norm = Normalize(vmin=0.0, vmax=12.0)
     r_cmap = plt.get_cmap("magma")
     deleted_color = "#2ca02c"
 
@@ -260,6 +273,8 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
             if positive.size:
                 pdf_ymax = max(pdf_ymax, float(np.nanmax(positive[:, 1])))
     pdf_ymax *= 1.08
+    pdf_scale = 1.0e-5
+    pdf_ticks = np.arange(0.0, 10.0 + 0.1, 2.0) * pdf_scale
 
     fig, axes = plt.subplots(3, 4, figsize=(11.8, 8.7))
     fig.subplots_adjust(left=0.13, right=0.97, top=0.91, bottom=0.15, wspace=0.06, hspace=0.20)
@@ -313,8 +328,19 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
         ax.plot(pdf0_positive[:, 0], pdf0_positive[:, 1], color="#4C78A8", lw=2.1, label="Initial")
         ax.plot(pdf1_positive[:, 0], pdf1_positive[:, 1], color="#F28E2B", lw=2.1, ls="--", label="Final")
         ax.set_xscale("log")
-        ax.set_xlim(left=1.0)
+        ax.set_xlim(1.0e3, 1.0e6)
         ax.set_ylim(0.0, pdf_ymax)
+        ax.set_yticks(pdf_ticks)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y / pdf_scale:.0f}"))
+        ax.text(
+            -0.02,
+            1.0,
+            r"$\times 10^{-5}$",
+            transform=ax.transAxes,
+            ha="right",
+            va="center",
+            fontsize=11,
+        )
         ax.set_xlabel("Arrival time (s)", fontsize=12 if row == len(CASES) - 1 else 0)
         if row < len(CASES) - 1:
             ax.set_xlabel("")
@@ -352,7 +378,7 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
     sm = ScalarMappable(norm=r_norm, cmap=r_cmap)
     cax = fig.add_axes([reduction_center - 0.5 * cbar_width, cbar_y, cbar_width, cbar_height])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
-    cbar.set_ticks(np.linspace(0.0, 10.0, 6))
+    cbar.set_ticks(np.linspace(0.0, 12.0, 7))
     cbar.ax.tick_params(labelsize=11)
     cbar.ax.set_title(r"Aperture reduction, $-\Delta b$ ($\mu$m)", fontsize=12, pad=6)
     save(fig, "paper_fig_mechanism_overview_vertical")

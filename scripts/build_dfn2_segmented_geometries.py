@@ -10,7 +10,7 @@ import numpy as np
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = REPO_ROOT / "Input" / "DFN_files" / "song_selected_10cm" / "p12_a2p0" / "p12_a2p0_raw_filemode.txt"
 OUT_DIR = REPO_ROOT / "Input" / "DFN_files" / "song_selected_10cm" / "p12_a2p0" / "segmentation_sensitivity"
-SEGMENTATION_FACTORS = [2, 3, 4, 5, 6, 7]
+SEGMENTATION_FACTORS = [2, 3, 4, 5, 6, 7, 8, 9]
 
 
 def load_filemode_dfn(path: Path) -> np.ndarray:

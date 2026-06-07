@@ -18,6 +18,8 @@
 
 旧的浓度衰减路径和 `Nb/Nt` 经验 aperture 公式仍保留在代码中，但不是当前默认执行路径。
 
+C++ 主程序只把 `Vref` 当作缩放参考体积读取和使用，并不规定 PHREEQC 参考体系必须代表总注入体积、单个粒子体积或其他体积。这个选择由外部驱动脚本完成；脚本负责生成 PHREEQC 输入，并通过 simulation 文件和 `RST_DELTA_V_VREF` 把对应 `Vref` 传给 C++。
+
 ## B. 主流程
 
 ### 入口与主要模块
@@ -109,6 +111,8 @@ simulation 文件当前读取顺序为：
 - 缺少 `simulation_mode` 时使用 `2`。
 
 `simulation_mode=1` 是 precheck only；`simulation_mode=2` 是完整模拟。
+
+当前 manuscript 工作流写入 `Vref = V_total = Q_in * t_injection`，并用初始裂隙几何比例设置 PHREEQC 反应面积：`A_ref/V_ref = 2/b_mean_initial`。旧 total-injection 工作流同样写入 `Vref = Q_in * t_injection`，但直接使用整张 active DFN 的物理两壁面积。历史 single-particle 工作流写入 `Vref = V_particle`。
 
 ## D. DFN 构建路径
 
@@ -224,6 +228,28 @@ scale = V_particle / Vref
 
 当前主 benchmark 脚本默认关闭这两个额外修正项。
 
+### PHREEQC 参考体系选择
+
+当前单矿物 gypsum 工作流中维护三种 PHREEQC 参考体系：
+
+1. 旧 total-injection 参考体系：
+   - PHREEQC 水体积：`V_ref = Q_in * t_injection`；
+   - PHREEQC 反应面积：整张 active DFN 的物理两壁面积；
+   - PT 缩放：`dV_particle = dF_ref * V_particle/V_ref`。
+2. 历史 single-particle 参考体系：
+   - PHREEQC 水体积：`V_ref = V_particle`；
+   - PHREEQC 反应面积：
+     `A_ref = A_particle = 2 * V_particle^(2/3)`；
+   - PT 缩放仍为：`dV_particle = dF_ref * V_particle/V_ref`。
+3. 当前 manuscript 总注入体积 + 初始 A/V 参考体系：
+   - PHREEQC 水体积：`V_ref = V_total = Q_in*t_injection`；
+   - 初始几何比例：`A_ref/V_ref = 2/b_mean_initial`；
+   - PHREEQC 反应面积：`A_ref = V_ref * 2/b_mean_initial`；
+   - 对复杂 DFN，`b_mean_initial` 使用初始 aperture 的长度加权平均；
+   - PT 缩放仍为：`dV_particle = dF_ref * V_particle/V_ref`。
+
+这些选择改变的是离线 PHREEQC 参考系统，也就是 `F_ref(t)` 的来源、`Vref` 和 `A_ref` 的取值；C++ 中粒子输运、反应年龄累计、segment 体积累计和 aperture 映射算法不变。当前 manuscript 选择让 PHREEQC 化学参考曲线不再随粒子数改变，同时保留初始局部裂隙 `A/V` 比例。
+
 ### Segment 累计与 aperture 映射
 
 `Transport.cpp` 在一个 `reaction_dt` operator-splitting 步内先累计所有粒子对每个 segment 的 `DeltaV`，再统一应用几何变化：
@@ -301,10 +327,22 @@ delta_b = delta_V / (segment_length * thickness * 2)
   - 生成 case 输入；
   - precheck 估算流量、速度和 crossing time；
   - 生成并运行 PHREEQC；
+  - 使用旧 total-injection 参考体系：`V_ref = Q_in*t_injection`，反应面积为整张 DFN 的物理两壁面积；
   - 拟合 `F_ref(t)`；
   - 运行 reactive PT-RTM；
   - 根据最终 aperture 运行 initial/final BTC；
   - 写 summary、validation 和 figure。
+- `scripts/run_manuscript_single_particle_segmentation.py`
+  - 当前 manuscript 总注入体积 + 初始 A/V 参考体系主流程；
+  - 自动生成 file-mode segmented DFN，默认 `RST_SEGMENTATION_N=4`；
+  - 分段几何写入 `Input/DFN_files/manuscript_generated/<RUN_TAG>/seg_n4/`；
+  - precheck 估算 `Q_in`、`V_total = Q_in*t_injection` 和名义 `V_particle`；
+  - PHREEQC 使用 `V_ref = V_total`；
+  - PHREEQC 反应面积使用 `A_ref = V_ref * 2/b_mean_initial`；
+  - 当前 manuscript case 使用 `reaction_dt=100 s`、`nb_part=1e6`、`dp=100 Pa`、`t_injection=t_total=1e7 s`；
+  - 运行 reactive PT-RTM 时关闭 `RST_USE_VP_WIDTH_CORRECTION` 和 `RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`；
+  - reactive run 结束后，根据初始几何和最终几何分别运行 pure-transport BTC；BTC 中所有 `RST_DELTA_V_*` 反应系数置零，`t_injection=0`，表示 pulse injection；
+  - 写 `summary.csv`、`validation/validation_report.md`、常规 figures、paper mechanism figures 和脚本快照。
 - `scripts/build_dfn2_segmented_geometries.py`
   - 生成 DFN2 分段敏感性几何。
 - `scripts/plot_dfn2_sensitivity_btc.py`

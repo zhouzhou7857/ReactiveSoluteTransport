@@ -37,7 +37,7 @@ ReactiveSoluteTransport 是一个二维离散裂隙网络（DFN）中的粒子�
 - 粒子追踪中每个粒子代表一部分注入流体，使用 `V_particle / Vref` 作为权重；
 - 研究沉淀导致的 aperture reduction、流速重分配、停留时间与空间分布之间的反馈。
 
-当前版本不再建议用“每个 particle parcel 单独生成一条 PHREEQC 曲线 `F_Vp(t)`”解释反应。推荐做法是先生成一条参考反应曲线 `F_ref(t)`，然后在 PT 中按粒子代表体积缩放。
+当前版本不再建议用“每个 particle parcel 在线调用 PHREEQC”解释反应。推荐做法是先离线生成一条参考反应曲线 `F_ref(t)`，再在 PT 中按 `V_particle/Vref` 缩放。参考体系本身由驱动脚本决定：旧脚本可使用总注入体积和整张 DFN 反应面积；历史 single-particle 工作流可使用单个粒子的水体积和单个粒子对应面积；当前 manuscript 工作流使用总注入体积，同时用初始几何比例 `A_ref/V_ref = 2/b_mean_initial` 修正 PHREEQC 反应面积，从而降低粒子数对化学参考曲线的影响。
 
 ## Calcite-Gypsum 双矿物 Co-Scaling 模式
 
@@ -114,6 +114,35 @@ python3 scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py
 ```
 
 该脚本使用旧的单矿物 `custom_delta_v` 模式，把 PHREEQC gypsum 曲线拟合成一条 `F_ref(t)`，再在 PT 中按 `V_particle/Vref` 缩放。
+
+当前 manuscript 总注入体积 + 初始 A/V 参考体系工作流使用：
+
+```bash
+RST_RUN_TAG=Manuscript_total_initial_AoverV_seg_n4_rdt100_YYYYMMDD_HHMMSS \
+RST_PHREEQC_REFERENCE_MODE=total_initial_aoverv \
+RST_PRESSURE_DROP_PA=100 \
+RST_T_INJECTION=1e7 \
+RST_T_TOTAL=1e7 \
+RST_CA_MMOL_PER_KGW=150 \
+RST_S6_MMOL_PER_KGW=150 \
+RST_NB_PART=1000000 \
+RST_REACTION_DT=100 \
+RST_SEGMENTATION_N=4 \
+python3 scripts/run_manuscript_single_particle_segmentation.py
+```
+
+这个脚本与旧 total-injection 脚本的核心区别是：
+
+- 自动生成 `n=4` 的分段 DFN 文件，保存在 `Input/DFN_files/manuscript_generated/<RUN_TAG>/seg_n4/`；
+- precheck 后用 `Q_in` 和 `t_injection` 得到总注入体积，同时计算名义单粒子体积 `V_particle = Q_in * t_injection/(nb_part-1)`；
+- PHREEQC 水体积使用 `V_ref = V_total = Q_in*t_injection`；
+- PHREEQC 反应表面积使用初始局部几何比例：
+  `A_ref = V_ref * 2/b_mean_initial`；
+- 对复杂 DFN，`b_mean_initial` 使用初始 aperture 的长度加权平均值；
+- PT 中仍使用同一个 C++ 算法：
+  `dV_particle = [F_ref(t_end)-F_ref(t_start)] * V_particle/Vref`；
+- 默认关闭 `RST_USE_VP_WIDTH_CORRECTION` 和 `RST_USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR`；
+- reactive PT-RTM 完成后，用初始几何和最终几何分别运行 pure-transport BTC，BTC 中反应系数置零。
 
 ## 技术栈
 
@@ -251,7 +280,15 @@ F_ref(t) = Pinf * [1 - w*(1 + a10*t)^(-1/9) - (1-w)*(1 + a2*t)^(-1)]
 - `scripts/run_song_selected_total_injection_precipitation_u1e6_np1e6.py`
   - Song selected 10 cm DFN precipitation 主流程；
   - 生成/校准输入、运行 PHREEQC、拟合 `F_ref(t)`、运行 PT-RTM、运行初始/最终 BTC；
+  - 使用旧的 total-injection PHREEQC 参考体系，即 `V_ref = Q_in*t_injection`，反应面积为整张 DFN 的物理两壁面积；
   - 支持 `RST_PRESSURE_DROP_PA`、`RST_T_INJECTION`、`RST_CA_MMOL_PER_KGW`、`RST_S6_MMOL_PER_KGW`、`RST_REACTION_DT`、`RST_NB_PART`、`RST_CASES`、`RST_DFN_OVERRIDE` 等环境变量。
+- `scripts/run_manuscript_single_particle_segmentation.py`
+  - 当前 manuscript 总注入体积 + 初始 A/V 参考体系主流程；
+  - 自动构建 `n=4` segmented DFN；
+  - PHREEQC 使用 `V_ref = V_total = Q_in*t_injection`；
+  - PHREEQC 反应面积使用 `A_ref = V_ref * 2/b_mean_initial`，复杂 DFN 中 `b_mean_initial` 为长度加权平均初始 aperture；
+  - 当前 manuscript case 使用 `reaction_dt=100 s`、`nb_part=1e6`、`dp=100 Pa`、`t_injection=t_total=1e7 s`；
+  - 生成 summary、validation、常规 figures 和 paper mechanism figures。
 - `scripts/build_dfn2_segmented_geometries.py`
   - 构建 DFN2 segmentation sensitivity 使用的几何。
 - `scripts/plot_dfn2_sensitivity_btc.py`

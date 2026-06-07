@@ -8,17 +8,19 @@
 
 #include "Results.h"
 #include "../Utilitaries/Structures.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <math.h>
+#include <vector>
 
 using namespace std;
 
 
 
 // determine the cumulative distribution of arrival times
-Results::Results(map<int,double> arrival_times_,Parameters param){
-	arrival_times = arrival_times_;
+Results::Results(const vector<double>& arrival_times_,Parameters param){
+	arrival_times = &arrival_times_;
 	Nt = param.Nt;
 	t_min=param.t_min;
 	t_max=param.t_max;
@@ -35,29 +37,42 @@ void Results::post_processing(){
 	/*print(arrival_times);
 	cout << "min arrival time = " << min_time << ", max arrival time = " << max_time << endl;*/
 	vector<double> time = define_scale(min_time,max_time,Nt,SCALE_LOG);
+	vector<double> sorted_arrivals;
+	if (arrival_times!=NULL){
+		sorted_arrivals.reserve(arrival_times->size());
+		for (vector<double>::const_iterator it=arrival_times->begin();it!=arrival_times->end();it++){
+			sorted_arrivals.push_back(*it);
+		}
+	}
+	sort(sorted_arrivals.begin(),sorted_arrivals.end());
 	// cumulative distribution computation  with change Jan 2016
 	double current_time,current_time_next; int nb_part,nb_part_pdf;
+	size_t cdf_index = 0;
 	for (int i=0;i<Nt;i++){
 		// shifting Originally it was: current_time = time[i]; to:
 		if (time[i]>0.0){		
 			current_time = time[i];
-			nb_part = 0;
-			for (map<int,double>::iterator it=arrival_times.begin();it!=arrival_times.end();it++){
-				if (it->second<=current_time) nb_part++;
-			}
+			while (cdf_index<sorted_arrivals.size() && sorted_arrivals[cdf_index]<=current_time){cdf_index++;}
+			nb_part = (int)cdf_index;
 			cum_dist_times[current_time] = nb_part;
 		}	
 	}
 	// pdf needs a shift the CDF is adding one quicker then the PDF
+	size_t pdf_index = 0;
 	for (int i=0;i<Nt-1;i++){
 		if (time[i]>0.0){
 			current_time = time[i];
 			current_time_next = time[i+1];
-			nb_part_pdf = 0;
-			for (map<int,double>::iterator it=arrival_times.begin();it!=arrival_times.end();it++){
-				if (current_time<=it->second&&it->second<current_time_next) {nb_part_pdf++;}
-				if (it->second==current_time_next&&current_time_next==max_time){nb_part_pdf++;}
+			while (pdf_index<sorted_arrivals.size() && sorted_arrivals[pdf_index]<current_time){pdf_index++;}
+			size_t pdf_end = pdf_index;
+			if (current_time_next==max_time){
+				while (pdf_end<sorted_arrivals.size() && sorted_arrivals[pdf_end]<=current_time_next){pdf_end++;}
 			}
+			else{
+				while (pdf_end<sorted_arrivals.size() && sorted_arrivals[pdf_end]<current_time_next){pdf_end++;}
+			}
+			nb_part_pdf = (int)(pdf_end-pdf_index);
+			pdf_index = pdf_end;
 			//pdf_part[current_time] = nb_part_pdf;
 			pdf_part[current_time] = (double)nb_part_pdf/(current_time_next-current_time);	// modified by Guofeng and Delphine (2022/07/20)
 		}
@@ -66,7 +81,7 @@ void Results::post_processing(){
 }
 
 void Results::writing(string code_path){
-	int nb_part = arrival_times.size();
+	int nb_part = (arrival_times!=NULL)? (int)arrival_times->size() : 0;
 	string output_file=code_path+"/Output/cdf.txt";
 	ofstream output1(output_file.c_str(), std::ofstream::out);
 	if (nb_part==0){
@@ -96,19 +111,19 @@ void Results::writing(string code_path){
 	output2.close();
 
 	double mean_data=0,var_data=0;
-	for (std::map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
-		mean_data+=it->second;
+	for (std::vector<double>::const_iterator it=arrival_times->begin(); it!=arrival_times->end(); it++){
+		mean_data+=*it;
 	}
 	mean_data=(double)mean_data/nb_part;
 
-	for (std::map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
-		var_data+=(it->second-mean_data)*(it->second-mean_data);
+	for (std::vector<double>::const_iterator it=arrival_times->begin(); it!=arrival_times->end(); it++){
+		var_data+=(*it-mean_data)*(*it-mean_data);
 	}
 	var_data=(double)var_data/nb_part;
 }
 
 void Results::writing(string code_path,int i){
-	int nb_part = arrival_times.size();
+	int nb_part = (arrival_times!=NULL)? (int)arrival_times->size() : 0;
 	stringstream ss; ss << i;
 	string output_file=code_path+"/cdf/cdf"+ss.str()+".txt";
 	ofstream output1(output_file.c_str(), std::ofstream::out);
@@ -139,13 +154,13 @@ void Results::writing(string code_path,int i){
 	output2.close();
 
 	double mean_data=0,var_data=0;
-	for (std::map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
-		mean_data+=it->second;
+	for (std::vector<double>::const_iterator it=arrival_times->begin(); it!=arrival_times->end(); it++){
+		mean_data+=*it;
 	}
 	mean_data=(double)mean_data/nb_part;
 
-	for (std::map<int,double>::iterator it=arrival_times.begin(); it!=arrival_times.end(); it++){
-		var_data+=(it->second-mean_data)*(it->second-mean_data);
+	for (std::vector<double>::const_iterator it=arrival_times->begin(); it!=arrival_times->end(); it++){
+		var_data+=(*it-mean_data)*(*it-mean_data);
 	}
 	var_data=(double)var_data/nb_part;
 }

@@ -26,9 +26,21 @@ NP_RUNS = [
     ("1e6", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_dp100Pa_rdt1e03_rdt1e03"),
     ("1e7", OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e07_sensitivity_dfn2_dp100Pa_np1e07_rdt1e03_rdt1e03"),
 ]
+REFERENCE_INITIAL_ROOT = OUTPUT_DIR / "song_selected_10cm_total_injection_reference_volume_precipitation_dp100Pa_tinj1e07_ca150mmol_s6150mmol_np1e06_sensitivity_dfn2_dp100Pa_rdt1e03_rdt1e03"
+REFERENCE_LABEL = "Initial geometry"
 
 INITIAL_GEOMETRY_COLOR = "#000000"
 SENSITIVITY_COLORS = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728"]
+PDF_LEGEND_KW = {
+    "frameon": False,
+    "loc": "upper right",
+    "fontsize": 11,
+    "borderaxespad": 0.25,
+    "handlelength": 1.6,
+    "handletextpad": 0.45,
+    "labelspacing": 0.25,
+}
+CDF_LEGEND_KW = {**PDF_LEGEND_KW, "loc": "upper left"}
 PDF_Y_SCALE = 1.0e-5
 ARRIVAL_TIME_XLIM = (1.0e3, 1.0e6)
 ARRIVAL_TIME_TICKS = [1.0e3, 1.0e4, 1.0e5, 1.0e6]
@@ -95,17 +107,16 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     colors = SENSITIVITY_COLORS[: len(runs)]
 
-    ref_initial = load_curve(runs[0][1] / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
-    ref_pdf = load_curve(runs[0][1] / "btc_cases" / CASE / "initial" / "raw_output" / "pdf.txt")
+    ref_initial = load_curve(REFERENCE_INITIAL_ROOT / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
+    ref_pdf = load_curve(REFERENCE_INITIAL_ROOT / "btc_cases" / CASE / "initial" / "raw_output" / "pdf.txt")
     ref_pdf = ref_pdf[ref_pdf[:, 0] > 0.0]
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.6), sharex=False)
-    axes[0].plot(ref_pdf[:, 0], ref_pdf[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label="Initial geometry")
-    axes[1].plot(ref_initial[:, 0], ref_initial[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label="Initial geometry")
+    axes[0].plot(ref_pdf[:, 0], ref_pdf[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label=REFERENCE_LABEL)
+    axes[1].plot(ref_initial[:, 0], ref_initial[:, 1], color=INITIAL_GEOMETRY_COLOR, lw=2.5, ls="--", label=REFERENCE_LABEL)
 
     metrics = []
     pdf_ymax = float(np.nanmax(ref_pdf[:, 1])) if ref_pdf.size else 0.0
     for (label, root), color in zip(runs, colors):
-        initial = load_curve(root / "btc_cases" / CASE / "initial" / "raw_output" / "cdf.txt")
         final = load_curve_optional(root / "btc_cases" / CASE / "final" / "raw_output" / "cdf.txt")
         final_pdf = load_curve_optional(root / "btc_cases" / CASE / "final" / "raw_output" / "pdf.txt")
         summary = load_summary(root)
@@ -121,9 +132,9 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
         else:
             axes[0].plot([], [], color=color, lw=2.2, label=f"{label} (disconnected)")
         if final is not None:
-            btc_l1 = cdf_l1(initial, final)
-            dt50 = quantile(final, 0.5) - quantile(initial, 0.5)
-            dt90 = quantile(final, 0.9) - quantile(initial, 0.9)
+            btc_l1 = cdf_l1(ref_initial, final)
+            dt50 = quantile(final, 0.5) - quantile(ref_initial, 0.5)
+            dt90 = quantile(final, 0.9) - quantile(ref_initial, 0.9)
         else:
             btc_l1 = float("nan")
             dt50 = float("nan")
@@ -136,9 +147,9 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
                 "nb_part": summary["nb_part"],
                 "min_delta_aperture_um": summary["min_delta_aperture_um"],
                 "mean_delta_aperture_um": summary["mean_delta_aperture_um"],
-                "btc_cdf_l1_vs_own_initial": btc_l1,
-                "dt50_s_vs_own_initial": dt50,
-                "dt90_s_vs_own_initial": dt90,
+                "btc_cdf_l1_vs_reference_initial": btc_l1,
+                "dt50_s_vs_reference_initial": dt50,
+                "dt90_s_vs_reference_initial": dt90,
             }
         )
 
@@ -152,7 +163,8 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
         ax.grid(True, alpha=0.25)
         ax.set_xlabel("Arrival time (s)")
         ax.tick_params(axis="y", labelsize=15)
-    axes[0].legend(frameon=False, loc="upper right")
+    axes[0].legend(**PDF_LEGEND_KW)
+    axes[1].legend(**CDF_LEGEND_KW)
     if name == "reaction_dt":
         handles, legend_labels = axes[0].get_legend_handles_labels()
         legend_fig = plt.figure(figsize=(5.2, 1.6))
@@ -162,13 +174,11 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
             frameon=False,
             loc="center",
             ncol=1,
-            fontsize=13,
+            fontsize=12,
         )
         legend_fig.savefig(out_dir / "dfn2_reaction_dt_btc_legend.png", dpi=300, bbox_inches="tight", transparent=True)
         legend_fig.savefig(out_dir / "dfn2_reaction_dt_btc_legend.pdf", bbox_inches="tight", transparent=True)
         plt.close(legend_fig)
-    else:
-        axes[1].legend(frameon=False, loc="upper left")
     pdf_ylim_top = np.ceil(pdf_ymax * 1.08 / PDF_Y_SCALE) * PDF_Y_SCALE
     axes[0].set_ylim(0.0, pdf_ylim_top)
     axes[0].set_ylabel("PDF", fontsize=17)
@@ -186,9 +196,9 @@ def make_group(name: str, x_label: str, runs: list[tuple[str, Path]]) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(12.0, 3.8))
     x = np.arange(len(metrics))
     labels = [row[x_label] for row in metrics]
-    axes[0].bar(x, [float(row["btc_cdf_l1_vs_own_initial"]) for row in metrics], color=colors)
-    axes[1].bar(x, [float(row["dt50_s_vs_own_initial"]) / 86400.0 for row in metrics], color=colors)
-    axes[2].bar(x, [float(row["dt90_s_vs_own_initial"]) / 86400.0 for row in metrics], color=colors)
+    axes[0].bar(x, [float(row["btc_cdf_l1_vs_reference_initial"]) for row in metrics], color=colors)
+    axes[1].bar(x, [float(row["dt50_s_vs_reference_initial"]) / 86400.0 for row in metrics], color=colors)
+    axes[2].bar(x, [float(row["dt90_s_vs_reference_initial"]) / 86400.0 for row in metrics], color=colors)
     axes[0].set_ylabel(r"$\langle |CDF_f-CDF_i| \rangle$")
     axes[1].set_ylabel(r"$\Delta t_{50}$ [days]")
     axes[2].set_ylabel(r"$\Delta t_{90}$ [days]")
