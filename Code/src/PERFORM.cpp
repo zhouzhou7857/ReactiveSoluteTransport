@@ -68,6 +68,7 @@ static string ApplyChemistryModeFromEnvironment()
 	const char* chemistry_mode_env = std::getenv("RST_CHEM_MODE");
 	string chemistry_mode = (chemistry_mode_env==NULL)? "single_mineral" : string(chemistry_mode_env);
 	EnableCoScalingResponseSurfaceMode(false);
+	EnableGypsumCalciteTimeFunctionMode(false);
 	if (chemistry_mode=="gypsum_fast2"){
 		double slow_linear_rate = 0.0;
 		ReadEnvironmentDouble("RST_DELTA_V_L",slow_linear_rate);
@@ -106,6 +107,35 @@ static string ApplyChemistryModeFromEnvironment()
 		ReadEnvironmentDouble("RST_RATIONAL_A10",a10_rate);
 		ReadEnvironmentDouble("RST_RATIONAL_A2",a2_rate);
 		ConfigureRationalPrecipitationLaw(pinf,weight,a10_rate,a2_rate);
+	}
+	else if (chemistry_mode=="gypsum_calcite_time_functions"){
+		// Fixed PHREEQC-derived two-mineral laws:
+		// F_m(t)=A1*(1-exp(-k1*t))+A2*(1-exp(-k2*t))+L*t.
+		// Positive volume denotes dissolution; negative volume denotes precipitation.
+		double calcite_a1 = 0.0;
+		double calcite_k1 = 0.0;
+		double calcite_a2 = 0.0;
+		double calcite_k2 = 0.0;
+		double calcite_l = 0.0;
+		double gypsum_a1 = 0.0;
+		double gypsum_k1 = 0.0;
+		double gypsum_a2 = 0.0;
+		double gypsum_k2 = 0.0;
+		double gypsum_l = 0.0;
+		ReadEnvironmentDouble("RST_CALCITE_A1",calcite_a1);
+		ReadEnvironmentDouble("RST_CALCITE_K1",calcite_k1);
+		ReadEnvironmentDouble("RST_CALCITE_A2",calcite_a2);
+		ReadEnvironmentDouble("RST_CALCITE_K2",calcite_k2);
+		ReadEnvironmentDouble("RST_CALCITE_L",calcite_l);
+		ReadEnvironmentDouble("RST_GYPSUM_A1",gypsum_a1);
+		ReadEnvironmentDouble("RST_GYPSUM_K1",gypsum_k1);
+		ReadEnvironmentDouble("RST_GYPSUM_A2",gypsum_a2);
+		ReadEnvironmentDouble("RST_GYPSUM_K2",gypsum_k2);
+		ReadEnvironmentDouble("RST_GYPSUM_L",gypsum_l);
+		ConfigureGypsumCalciteTimeFunctions(
+				calcite_a1,calcite_k1,calcite_a2,calcite_k2,calcite_l,
+				gypsum_a1,gypsum_k1,gypsum_a2,gypsum_k2,gypsum_l);
+		EnableGypsumCalciteTimeFunctionMode(true);
 	}
 	else if (chemistry_mode=="coscaling_response_surface"){
 		double ca_conc = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
@@ -206,6 +236,19 @@ int main(int argc, char **argv) {
 		     << " SO4=" << INITIAL_SO4_CONC_MOL_PER_M3
 		     << " mol/m3, VM_calcite=" << CALCITE_MOLAR_VOLUME
 		     << " VM_gypsum=" << GYPSUM_MOLAR_VOLUME << endl;
+	}
+	else if (IsGypsumCalciteTimeFunctionModeEnabled()){
+		cout << "Chemistry DeltaV(t) = fixed two-mineral gypsum-calcite time functions" << endl;
+		cout << "Calcite law: A1=" << FIXED_CALCITE_FAST1_AMPLITUDE
+		     << " k1=" << FIXED_CALCITE_FAST1_RATE
+		     << " A2=" << FIXED_CALCITE_FAST2_AMPLITUDE
+		     << " k2=" << FIXED_CALCITE_FAST2_RATE
+		     << " L=" << FIXED_CALCITE_LINEAR_RATE << endl;
+		cout << "Gypsum law: A1=" << FIXED_GYPSUM_FAST1_AMPLITUDE
+		     << " k1=" << FIXED_GYPSUM_FAST1_RATE
+		     << " A2=" << FIXED_GYPSUM_FAST2_AMPLITUDE
+		     << " k2=" << FIXED_GYPSUM_FAST2_RATE
+		     << " L=" << FIXED_GYPSUM_LINEAR_RATE << endl;
 	}
 	else if (USE_RATIONAL_PRECIPITATION_LAW){
 		cout << "Chemistry DeltaV(t) = Pinf*(1-w*(1+a10*t)^(-1/9)-(1-w)*(1+a2*t)^(-1))" << endl;

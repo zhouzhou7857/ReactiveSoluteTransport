@@ -1,0 +1,2267 @@
+   Input file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp3000_np1e6_rdt25_n2_20260614/phreeqc/p12_a2p0/p12_a2p0.pqi
+  Output file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp3000_np1e6_rdt25_n2_20260614/phreeqc/p12_a2p0/p12_a2p0.pqo
+Database file: /home/zhouw/local/phreeqc-3.8.6-17100/database/phreeqc.dat
+
+------------------
+Reading data base.
+------------------
+
+	SOLUTION_MASTER_SPECIES
+	SOLUTION_SPECIES
+	PHASES
+	GAS_BINARY_PARAMETERS
+	EXCHANGE_MASTER_SPECIES
+	EXCHANGE_SPECIES
+	SURFACE_MASTER_SPECIES
+	SURFACE_SPECIES
+	MEAN_GAMMAS
+	RATES
+	END
+------------------------------------
+Reading input data for simulation 1.
+------------------------------------
+
+	TITLE Song selected 10cm p12_a2p0: total-injection initial-A/V reference gypsum precipitation
+	SOLUTION 1 Supersaturated Ca-SO4 water
+	    temp    25.0
+	    units   mmol/kgw
+	    pH      7.0 charge
+	    Ca      2.500000000000e+01
+	    S(6)    2.500000000000e+01
+	    water  0.000000000000e+00
+	RATES
+	Gypsum
+	start
+	  10 omega = SR("Gypsum")
+	  20 IF omega <= 1 THEN SAVE 0 : END
+	  30 A = PARM(1)
+	  40 kp = PARM(2)
+	  50 n = PARM(3)
+	  60 rate = -kp * A * (omega - 1)^n
+	  80 SAVE rate * TIME
+	end
+	KINETICS 1
+	Gypsum
+	    m      0.0
+	    m0     0.0
+	    parms  0.000000000000e+00  1.000000000000e-07  2.000000000000e+00
+	    tol    1e-8
+	    steps  1 1 1 2 3 2 10 10 20 30 20 100 100 200 300 200 1000 1000 2000 3000 2000 10000 10000 20000 30000 20000 100000 100000 200000 300000 200000 1e+06 1e+06 2e+06 3e+06 2e+06
+	    cvode  true
+	INCREMENTAL_REACTIONS true
+	SELECTED_OUTPUT
+	    file                p12_a2p0.sel
+	    reset               false
+	    totals              Ca S(6)
+	    kinetics            Gypsum
+	    saturation_indices  Gypsum
+	USER_PUNCH
+	    headings Time_s pH SI_Gypsum SR_Gypsum V_Precip_cm3 DV_ref_m3
+	start
+	  10 PUNCH TOTAL_TIME
+	  20 PUNCH -LA("H+")
+	  30 PUNCH SI("Gypsum")
+	  40 PUNCH SR("Gypsum")
+	  50 v_precip = KIN("Gypsum") * 73.9
+	  60 PUNCH v_precip
+	  70 PUNCH -v_precip * 1e-6
+	end
+	END
+-----
+TITLE
+-----
+
+ Song selected 10cm p12_a2p0: total-injection initial-A/V reference gypsum precipitation
+
+-------------------------------------------
+Beginning of initial solution calculations.
+-------------------------------------------
+
+Initial solution 1.	Supersaturated Ca-SO4 water
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000    
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+-----------------------------------------
+Beginning of batch-reaction calculations.
+-----------------------------------------
+
+Reaction step 1.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 1 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 2.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 2 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 3.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 3 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 4.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2 seconds  (Incremented time: 5 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 5.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3 seconds  (Incremented time: 8 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 6.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2 seconds  (Incremented time: 10 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 7.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10 seconds  (Incremented time: 20 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 8.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10 seconds  (Incremented time: 30 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 9.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20 seconds  (Incremented time: 50 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 10.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 30 seconds  (Incremented time: 80 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 11.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20 seconds  (Incremented time: 100 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 12.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100 seconds  (Incremented time: 200 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 13.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100 seconds  (Incremented time: 300 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 14.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200 seconds  (Incremented time: 500 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 15.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 300 seconds  (Incremented time: 800 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 16.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200 seconds  (Incremented time: 1000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 17.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1000 seconds  (Incremented time: 2000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 18.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1000 seconds  (Incremented time: 3000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 19.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2000 seconds  (Incremented time: 5000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 20.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3000 seconds  (Incremented time: 8000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 21.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2000 seconds  (Incremented time: 10000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 22.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10000 seconds  (Incremented time: 20000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 23.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10000 seconds  (Incremented time: 30000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 24.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20000 seconds  (Incremented time: 50000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 25.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 30000 seconds  (Incremented time: 80000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 26.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20000 seconds  (Incremented time: 100000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 27.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100000 seconds  (Incremented time: 200000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 28.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100000 seconds  (Incremented time: 300000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 29.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200000 seconds  (Incremented time: 500000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 30.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 300000 seconds  (Incremented time: 800000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 31.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200000 seconds  (Incremented time: 1e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 32.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1e+06 seconds  (Incremented time: 2e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 33.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1e+06 seconds  (Incremented time: 3e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 34.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2e+06 seconds  (Incremented time: 5e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 35.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3e+06 seconds  (Incremented time: 8e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 36.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2e+06 seconds  (Incremented time: 1e+07 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum           -0.000e+00   0.000e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Pure water     
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.000      Charge balance
+                                       pe  =   4.000      Adjusted to redox equilibrium
+                          Density (g/cm³)  =   0.99704
+                               Volume (L)  =      -nan
+                        Viscosity (mPa s)  =      -nan
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =        -nan
+                       Mass of water (kg)  =   0.000e+00
+                 Total alkalinity (eq/kg)  =        -nan
+                    Total carbon (mol/kg)  =        -nan
+                       Total CO2 (mol/kg)  =        -nan
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =        -nan
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   -nan
+                               Iterations  =   0
+                                  Total H  = -nan
+                                  Total O  = -nan
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H2O                  -nan   1.000e+00      -nan     0.000     0.000     18.07
+H(0)               -nan
+O(0)               -nan
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  H2(g)             -nan      -nan   -3.10  H2
+  H2O(g)           -1.50      0.00    1.50  H2O
+  O2(g)             -nan      -nan   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+------------------
+End of simulation.
+------------------
+
+------------------------------------
+Reading input data for simulation 2.
+------------------------------------
+
+----------------------------------
+End of Run after 0.012579 Seconds.
+----------------------------------
+

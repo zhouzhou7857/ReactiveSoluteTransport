@@ -1,0 +1,267 @@
+0. Parameters
+fract_aperture generation = file
+nb part = 1000000
+p_lim = 0.05
+option matrix = 0
+DFN file = manuscript_generated/Manuscript3_dfn_flow_aperture_btc_ca25_dp500_np1e6_rdt25_n2_20260614/seg_n2/p9_a1p5_raw_filemode_seg_n2.txt
+simulation mode = 2
+Chemistry mode = custom_delta_v
+Active chemistry coupling: particle-age cumulative DeltaV law
+Chemistry DeltaV(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+Chemistry parameters: A1=-0.000132767 k1=0.00155664 A2=-7.87878e-05 k2=0.000165878 L=0 rational_pinf=0 rational_w=0 rational_a10=0 rational_a2=0 Vref=0.289442 thickness=1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
+Deprecated inactive chemistry parameters retained for compatibility: C0=500 decay=0.005 stoich=1 molar_volume=7.4e-05
+Domain bounds: min(-0.05,-0.05), max(0.05,0.05)
+1. Fracture network generation
+DFN meshes before backbone: 204, left-border meshes: 6, right-border meshes: 6, meshes inside domain: 204
+DFN extents: min(-0.05,-0.05), max(0.05,0.05)
+DFN vs domain x-gap: left 0, right 0
+Fluid flow computation in the fracture network
+DFN meshes after backbone: 152, left-border meshes: 5, right-border meshes: 5, meshes inside domain: 152
+DFN extents: min(-0.05,-0.0412053), max(0.05,0.0434915)
+DFN vs domain x-gap: left 0, right 0
+Timing: initial connectivity+flow = 0.0225239 s
+2. Transport process computation - Particle displacement
+Particle output settings: record_positions=0, stream_positions=0, position_stride=1, position_max_rows=0, record_initial_positions=0, write_chemistry_snapshots=0, chemistry_stride=1, chemistry_max_rows=0, record_histories=0, use_projection_cache=0, record_segment_times=0, store_arrival_times=0, active_only_particles=1, active_compact_interval=100
+Initial transport diagnostics:
+  nb_part = 1000000, t_injection = 1e+07, particle_time_share = 10
+  fracture_volume = 1.17673e-05, particle_volume = 4.82403e-08
+  estimated_particle_residence_time = 2439.3 s
+  diagnostics file = ./../../Output/initial_transport_diagnostics.txt
+Continuous injection enabled: t_injection=1e+07, dt_inject=10
+Active-only particle storage enabled: reserve=1000000
+Initial inlet allocation (mesh_index -> count):
+10 -> 157973
+23 -> 60627
+27 -> 397339
+31 -> 255289
+145 -> 128772
+Timing step 40000/400001 t=1e+06: total_step=0.00366741 s, min_aperture=7.31911e-06 mesh_index=2
+Attention: in infinite_matrix_displacement_step aperture closed == 0: mesh_index=75 velocity=8.20947e-11 aperture=0
+Timing: rebuild network after aperture=0 took 0.000168347 s
+Particle removed: particle=159511 mesh_index=75 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164740 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164867 mesh_index=126 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164878 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164885 mesh_index=121 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164888 mesh_index=37 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164902 mesh_index=135 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164932 mesh_index=134 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164950 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164953 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164960 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164968 mesh_index=79 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164985 mesh_index=134 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164987 mesh_index=78 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164990 mesh_index=81 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164993 mesh_index=142 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=164996 mesh_index=103 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165007 mesh_index=78 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165008 mesh_index=109 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165012 mesh_index=73 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165019 mesh_index=101 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165021 mesh_index=107 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165026 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165027 mesh_index=136 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165035 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165037 mesh_index=74 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165041 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165042 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165043 mesh_index=47 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165044 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165045 mesh_index=111 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165048 mesh_index=86 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165051 mesh_index=119 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165053 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165058 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165060 mesh_index=57 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165061 mesh_index=78 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165062 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165064 mesh_index=79 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165065 mesh_index=37 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165066 mesh_index=151 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165068 mesh_index=78 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165070 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165073 mesh_index=47 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165075 mesh_index=115 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165076 mesh_index=46 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165077 mesh_index=125 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165078 mesh_index=121 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165082 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165085 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165088 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165099 mesh_index=79 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165101 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165102 mesh_index=113 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165105 mesh_index=117 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165106 mesh_index=113 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165107 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165108 mesh_index=87 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165110 mesh_index=74 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165111 mesh_index=103 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165112 mesh_index=81 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165115 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165117 mesh_index=21 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165118 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165120 mesh_index=113 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165123 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165124 mesh_index=107 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165126 mesh_index=80 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165128 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165129 mesh_index=141 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165133 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165135 mesh_index=151 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165137 mesh_index=130 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165139 mesh_index=43 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165140 mesh_index=130 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165142 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165143 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165146 mesh_index=57 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165147 mesh_index=104 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165153 mesh_index=74 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165157 mesh_index=139 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165159 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165161 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165162 mesh_index=138 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165167 mesh_index=102 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165168 mesh_index=134 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165169 mesh_index=141 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165170 mesh_index=149 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165171 mesh_index=151 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165172 mesh_index=121 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165173 mesh_index=132 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165175 mesh_index=132 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165176 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165177 mesh_index=121 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165178 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165179 mesh_index=46 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165180 mesh_index=119 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165181 mesh_index=132 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165182 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165183 mesh_index=122 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165185 mesh_index=36 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165186 mesh_index=114 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165188 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165189 mesh_index=46 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165191 mesh_index=58 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165192 mesh_index=111 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165193 mesh_index=127 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165195 mesh_index=127 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165196 mesh_index=107 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165198 mesh_index=132 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165199 mesh_index=149 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165200 mesh_index=79 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165201 mesh_index=113 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165202 mesh_index=98 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165203 mesh_index=132 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165204 mesh_index=47 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165205 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165206 mesh_index=108 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165208 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165209 mesh_index=37 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165210 mesh_index=103 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165211 mesh_index=37 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165212 mesh_index=29 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165213 mesh_index=135 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165214 mesh_index=116 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165215 mesh_index=44 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165216 mesh_index=58 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165217 mesh_index=44 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165218 mesh_index=104 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165219 mesh_index=37 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165220 mesh_index=149 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165221 mesh_index=128 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165222 mesh_index=149 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165223 mesh_index=104 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165224 mesh_index=47 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165226 mesh_index=102 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165227 mesh_index=119 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165228 mesh_index=58 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165229 mesh_index=125 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165230 mesh_index=58 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165231 mesh_index=119 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165232 mesh_index=30 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165233 mesh_index=130 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165234 mesh_index=110 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165235 mesh_index=22 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165236 mesh_index=91 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165238 mesh_index=130 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165239 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165240 mesh_index=121 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165241 mesh_index=50 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165242 mesh_index=30 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165243 mesh_index=22 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165244 mesh_index=129 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165245 mesh_index=114 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165246 mesh_index=130 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165247 mesh_index=116 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165248 mesh_index=57 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165249 mesh_index=115 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165250 mesh_index=50 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165252 mesh_index=115 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165254 mesh_index=127 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165255 mesh_index=22 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165256 mesh_index=52 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165257 mesh_index=30 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165259 mesh_index=52 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165261 mesh_index=127 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165262 mesh_index=97 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165264 mesh_index=131 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165265 mesh_index=89 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165266 mesh_index=131 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165267 mesh_index=97 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165268 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165269 mesh_index=131 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165271 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165272 mesh_index=131 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165273 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165274 mesh_index=25 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165275 mesh_index=50 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165277 mesh_index=73 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165278 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165279 mesh_index=73 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165280 mesh_index=77 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165281 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165282 mesh_index=73 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165283 mesh_index=143 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165285 mesh_index=143 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165286 mesh_index=73 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165287 mesh_index=99 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165288 mesh_index=143 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165290 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165292 mesh_index=55 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165293 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165295 mesh_index=98 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165296 mesh_index=144 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165297 mesh_index=120 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165298 mesh_index=98 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165299 mesh_index=93 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165301 mesh_index=98 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165302 mesh_index=123 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165303 mesh_index=90 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165304 mesh_index=93 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165306 mesh_index=29 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165307 mesh_index=26 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165309 mesh_index=25 t=1.65325e+06 reason=mesh_removed
+Particle removed: particle=165317 mesh_index=145 t=1.65325e+06 reason=mesh_removed
+Timing step 80000/400001 t=2e+06: total_step=0.00384631 s, min_aperture=7.08811e-06 mesh_index=1
+Timing step 120000/400001 t=3e+06: total_step=0.0263888 s, min_aperture=6.81468e-06 mesh_index=1
+Timing step 160000/400001 t=4e+06: total_step=0.00553577 s, min_aperture=6.55661e-06 mesh_index=1
+Timing step 200000/400001 t=5e+06: total_step=0.00930991 s, min_aperture=6.26398e-06 mesh_index=1
+Timing step 240000/400001 t=6e+06: total_step=0.0344203 s, min_aperture=6.03344e-06 mesh_index=1
+Timing step 280000/400001 t=7e+06: total_step=0.00512148 s, min_aperture=5.80806e-06 mesh_index=1
+Timing step 320000/400001 t=8e+06: total_step=0.0113358 s, min_aperture=5.58472e-06 mesh_index=1
+Timing step 360000/400001 t=9e+06: total_step=0.0071137 s, min_aperture=5.38275e-06 mesh_index=1
+Final inlet allocation (mesh_index -> count):
+7 -> 200001
+17 -> 200000
+21 -> 200000
+25 -> 200000
+143 -> 199999
+Timing total for all steps: 303.302 s
+3. Result post-processing and writting
+Diagnostics: arrived=0 total=1000000 not_arrived=1000000 mean_t=0 min_t=0 max_t=0
+Timing: results output = 0.010553 s
+CPU Time = 271
+
+
+[stderr]

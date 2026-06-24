@@ -22,20 +22,32 @@ PARTICLE_NUMBERS = [
     if item.strip()
 ]
 BASELINE_1E6_RUN_NAME = "Manuscript_single_particle_seg_n4_rdt100_20260602_100916"
+BASELINE_1E6_RUN_OVERRIDE = os.environ.get("RST_DFN3_NP_BASELINE_1E6_RUN")
 RERUN_1E6 = os.environ.get("RST_DFN3_NP_RERUN_1E6", "0") == "1"
 PHREEQC_REFERENCE_MODE = os.environ.get("RST_PHREEQC_REFERENCE_MODE", "total_initial_aoverv")
 CA_MMOL_PER_KGW = os.environ.get("RST_CA_MMOL_PER_KGW", "50")
 S6_MMOL_PER_KGW = os.environ.get("RST_S6_MMOL_PER_KGW", "50")
 PRESSURE_DROP_PA = os.environ.get("RST_PRESSURE_DROP_PA", "100")
+BTC_NB_PART = os.environ.get("RST_BTC_NB_PART", "100000")
+REACTION_DT = os.environ.get("RST_REACTION_DT", "100")
+SEGMENTATION_N = os.environ.get("RST_SEGMENTATION_N", "4")
 
 
 def np_label(value: int) -> str:
-    coeff, exponent = f"{value:.0e}".split("e")
-    text = f"{int(coeff)}e{int(exponent)}"
+    coeff, exponent = f"{value:.3g}".split("e")
+    coeff = coeff.rstrip("0").rstrip(".").replace(".", "p")
+    text = f"{coeff}e{int(exponent)}"
     return f"np{text}"
 
 
 def find_baseline_1e6_run() -> Path | None:
+    if BASELINE_1E6_RUN_OVERRIDE:
+        path = Path(BASELINE_1E6_RUN_OVERRIDE)
+        if not path.is_absolute():
+            path = REPO_ROOT / path
+        final_cdf = path / "btc_cases" / "p16_a2p5" / "final" / "raw_output" / "cdf.txt"
+        if (path / "summary.csv").exists() and final_cdf.exists():
+            return path
     exact = OUTPUT_DIR / BASELINE_1E6_RUN_NAME
     if exact.exists():
         return exact
@@ -54,7 +66,7 @@ def main() -> None:
     rows = ["nb_part,run_tag,run_folder"]
     for nb_part in PARTICLE_NUMBERS:
         label = np_label(nb_part)
-        if PHREEQC_REFERENCE_MODE == "single_particle" and nb_part == 1_000_000 and not RERUN_1E6:
+        if nb_part == 1_000_000 and not RERUN_1E6:
             baseline = find_baseline_1e6_run()
             if baseline is not None:
                 print(f"[reuse] nb_part=1e6 -> {baseline}", flush=True)
@@ -80,14 +92,15 @@ def main() -> None:
                 "RST_CA_MMOL_PER_KGW": CA_MMOL_PER_KGW,
                 "RST_S6_MMOL_PER_KGW": S6_MMOL_PER_KGW,
                 "RST_NB_PART": str(nb_part),
-                "RST_BTC_NB_PART": "100000",
-                "RST_REACTION_DT": "100",
-                "RST_SEGMENTATION_N": "4",
+                "RST_BTC_NB_PART": BTC_NB_PART,
+                "RST_REACTION_DT": REACTION_DT,
+                "RST_SEGMENTATION_N": SEGMENTATION_N,
                 "RST_SKIP_INITIAL_BTC": "1",
                 "RST_PHREEQC_REFERENCE_MODE": PHREEQC_REFERENCE_MODE,
                 "RST_RESUME_EXISTING": "1",
-                "RST_BTC_T_MAX": "1e7",
-                "RST_BTC_REACTION_DT": "5000",
+                "RST_BTC_T_MAX": os.environ.get("RST_BTC_T_MAX", "1e7"),
+                "RST_BTC_REACTION_DT": os.environ.get("RST_BTC_REACTION_DT", "1e7"),
+                "RST_BTC_NT": os.environ.get("RST_BTC_NT", "250"),
                 "RST_RECORD_PARTICLE_POSITIONS": "0",
                 "RST_RECORD_INITIAL_PARTICLE_POSITIONS": "0",
                 "RST_WRITE_PARTICLE_CHEMISTRY_SNAPSHOTS": "0",

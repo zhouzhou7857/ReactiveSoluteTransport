@@ -51,7 +51,7 @@ DFN_NAME = f"{RUN_TAG}_dfn_n{{segments}}.txt"
 
 LENGTH = 0.1
 APERTURE = 5.0e-3
-THICKNESS = 0.1
+THICKNESS = 1.0
 POROSITY = 0.05
 DM = 1.0e-30
 
@@ -63,8 +63,9 @@ NT = 200
 SEED = 1
 GLOBAL_INJECTION_TIME = 1.0e5
 GLOBAL_TOTAL_TIME = 1.0e5
+REACTION_DT = 10.0
 
-TRAVEL_TIMES = [1.0e2, 1.0e3, 1.0e4, 1.0e5]
+TRAVEL_TIMES = [1.0e2, 1.0e3, 1.0e4, 2.0e4, 5.0e4, 1.0e5]
 SEGMENT_COUNTS = [1, 5, 10, 50, 100]
 
 RHO = 1.0e3
@@ -270,7 +271,7 @@ def write_simulation_file(label: str, travel_time: float, vref: float) -> str:
     name = SIM_NAME.format(label=label)
     path = INPUT_DIR / "Simulation_files" / name
     output_interval = min(1.0e4, max(travel_time / 10.0, 1.0))
-    reaction_dt = travel_time / 100.0
+    reaction_dt = REACTION_DT
     path.write_text(
         f"{NB_PART}\n"
         f"{PROBA_TRANSFER}\n"

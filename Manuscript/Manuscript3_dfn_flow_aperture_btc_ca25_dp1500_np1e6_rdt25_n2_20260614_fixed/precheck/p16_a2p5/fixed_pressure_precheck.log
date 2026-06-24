@@ -1,0 +1,34 @@
+0. Parameters
+fract_aperture generation = file
+nb part = 1000000
+p_lim = 0.05
+option matrix = 0
+DFN file = manuscript_generated/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614_fixed/seg_n2/p16_a2p5_raw_filemode_seg_n2.txt
+simulation mode = 1
+Chemistry mode = single_mineral
+Active chemistry coupling: particle-age cumulative DeltaV law
+Chemistry DeltaV(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+Chemistry parameters: A1=2.02192e-05 k1=0.00214128 A2=2.50122e-06 k2=2.7273e-05 L=2.48263e-16 rational_pinf=0 rational_w=0 rational_a10=0 rational_a2=0 Vref=1 thickness=1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
+Deprecated inactive chemistry parameters retained for compatibility: C0=500 decay=0.005 stoich=1 molar_volume=7.4e-05
+Domain bounds: min(-0.05,-0.05), max(0.05,0.05)
+1. Fracture network generation
+DFN meshes before backbone: 2970, left-border meshes: 14, right-border meshes: 20, meshes inside domain: 2970
+DFN extents: min(-0.05,-0.05), max(0.05,0.05)
+DFN vs domain x-gap: left 0, right 0
+Fluid flow computation in the fracture network
+DFN meshes after backbone: 2188, left-border meshes: 14, right-border meshes: 17, meshes inside domain: 2188
+DFN extents: min(-0.05,-0.0456988), max(0.05,0.0497912)
+DFN vs domain x-gap: left 0, right 0
+Timing: initial connectivity+flow = 2.79528 s
+2. Transport process computation - Particle displacement
+Particle output settings: record_positions=0, stream_positions=0, position_stride=1, position_max_rows=0, record_initial_positions=0, write_chemistry_snapshots=0, chemistry_stride=1, chemistry_max_rows=0, record_histories=0, use_projection_cache=0, record_segment_times=0, store_arrival_times=1, active_only_particles=1, active_compact_interval=100
+Precheck mode enabled: writing initial transport diagnostics and exiting before transport.
+Initial transport diagnostics:
+  nb_part = 1000000, t_injection = 1e+07, particle_time_share = 10
+  fracture_volume = 4.02271e-05, particle_volume = 3.85362e-07
+  estimated_particle_residence_time = 1043.88 s
+  diagnostics file = ./../../Output/initial_transport_diagnostics.txt
+CPU Time = 2
+
+
+[stderr]

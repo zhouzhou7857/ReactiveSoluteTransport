@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.colors import Normalize
 from matplotlib.cm import ScalarMappable
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +22,18 @@ RUN_ROOT = Path(
     )
 ).resolve()
 OUT_DIR = RUN_ROOT / "figures" / "paper_mechanism"
+BTC_XLIM = (
+    float(os.environ.get("RST_MECHANISM_BTC_XMIN", "1e2")),
+    float(os.environ.get("RST_MECHANISM_BTC_XMAX", "1e8")),
+)
+BTC_YMAX_SCALED = os.environ.get("RST_MECHANISM_BTC_YMAX_SCALED")
+BTC_YMIN = os.environ.get("RST_MECHANISM_BTC_YMIN", "1e-8")
+BTC_YMAX = os.environ.get("RST_MECHANISM_BTC_YMAX", "1e-3")
+BTC_REBIN_SUFFIX = os.environ.get("RST_BTC_REBIN_SUFFIX", "rebin250")
+BTC_VERTICAL_TICK_STEP_SCALED = os.environ.get("RST_MECHANISM_VERTICAL_BTC_TICK_STEP_SCALED")
+BTC_KIND = os.environ.get("RST_MECHANISM_BTC_KIND", "pdf").strip().lower()
+BTC_XTICK_LABELSIZE = float(os.environ.get("RST_BTC_XTICK_LABELSIZE", "12"))
+BTC_XTICK_DECADE_STEP = int(os.environ.get("RST_BTC_XTICK_DECADE_STEP", "2"))
 
 CASES = [
     ("p9_a1p5", 9, 1.5),
@@ -59,6 +71,16 @@ def load_array(path: Path) -> np.ndarray:
     if data.ndim == 1:
         data = data.reshape(1, -1)
     return data
+
+
+def btc_curve_path(raw_dir: Path, name: str) -> Path:
+    path = raw_dir / name
+    if BTC_REBIN_SUFFIX:
+        stem = path.stem
+        alt = raw_dir / f"{stem}_{BTC_REBIN_SUFFIX}{path.suffix}"
+        if alt.exists():
+            return alt
+    return path
 
 
 def load_summary() -> dict[str, dict[str, str]]:
@@ -125,14 +147,16 @@ def align_delta_to_initial(init: np.ndarray, delta: np.ndarray) -> tuple[np.ndar
 def load_case_data() -> dict[str, dict[str, np.ndarray]]:
     out: dict[str, dict[str, np.ndarray]] = {}
     for case, _, _ in CASES:
+        initial_raw = RUN_ROOT / "btc_cases" / case / "initial" / "raw_output"
+        final_raw = RUN_ROOT / "btc_cases" / case / "final" / "raw_output"
         out[case] = {
             "init": load_array(RUN_ROOT / "pt_cases" / case / "raw_output" / "DFN_init.txt"),
             "final": load_array(RUN_ROOT / "pt_cases" / case / "raw_output" / "DFN.txt"),
             "delta": load_array(RUN_ROOT / "pt_cases" / case / "raw_output" / "DFN_aperture_delta.txt"),
-            "cdf_initial": load_array(RUN_ROOT / "btc_cases" / case / "initial" / "raw_output" / "cdf.txt"),
-            "cdf_final": load_array(RUN_ROOT / "btc_cases" / case / "final" / "raw_output" / "cdf.txt"),
-            "pdf_initial": load_array(RUN_ROOT / "btc_cases" / case / "initial" / "raw_output" / "pdf.txt"),
-            "pdf_final": load_array(RUN_ROOT / "btc_cases" / case / "final" / "raw_output" / "pdf.txt"),
+            "cdf_initial": load_array(btc_curve_path(initial_raw, "cdf.txt")),
+            "cdf_final": load_array(btc_curve_path(final_raw, "cdf.txt")),
+            "pdf_initial": load_array(btc_curve_path(initial_raw, "pdf.txt")),
+            "pdf_final": load_array(btc_curve_path(final_raw, "pdf.txt")),
         }
     return out
 
@@ -164,24 +188,144 @@ def save(fig: plt.Figure, name: str) -> None:
     plt.close(fig)
 
 
+def flow_norm(data_by_case: dict[str, dict[str, np.ndarray]]) -> Normalize:
+    max_velocity_um_s = 0.0
+    for case, _, _ in CASES:
+        for key in ["init", "final"]:
+            max_velocity_um_s = max(max_velocity_um_s, float(np.nanmax(np.abs(data_by_case[case][key][:, 5])) * 1.0e6))
+    # Keep the legacy scale for low-pressure runs, but avoid saturation for high-pressure manuscript cases.
+    vmax_um_s = max(18.0, float(np.ceil(max_velocity_um_s / 50.0) * 50.0))
+    return Normalize(vmin=0.0, vmax=vmax_um_s * 1.0e-6)
+
+
+def positive_pdf(pdf: np.ndarray) -> np.ndarray:
+    curve = pdf[pdf[:, 0] > 0.0]
+    positive = np.flatnonzero(curve[:, 1] > 0.0)
+    if positive.size == 0:
+        return curve
+    start = max(int(positive[0]) - 1, 0)
+    stop = min(int(positive[-1]) + 2, len(curve))
+    return curve[start:stop]
+
+
+def positive_curve(curve: np.ndarray) -> np.ndarray:
+    return curve[curve[:, 0] > 0.0]
+
+
+def decade_ticks(xlim: tuple[float, float], step: int = 1) -> np.ndarray:
+    lo = int(np.floor(np.log10(max(xlim[0], 1.0e-300))))
+    hi = int(np.ceil(np.log10(max(xlim[1], 1.0e-300))))
+    return 10.0 ** np.arange(lo, hi + 1, max(step, 1))
+
+
+def decade_tick_formatter(x: float, _pos: int) -> str:
+    if x <= 0.0:
+        return ""
+    exponent = int(np.round(np.log10(x)))
+    if np.isclose(x, 10.0 ** exponent):
+        return rf"$10^{{{exponent}}}$"
+    return ""
+
+
+def nice_log_upper(value: float) -> float:
+    if not np.isfinite(value) or value <= 0.0:
+        return 1.0
+    exponent = np.floor(np.log10(value))
+    decade = 10.0 ** exponent
+    coefficient = value / decade
+    if coefficient <= 1.0:
+        return decade
+    if coefficient <= 3.0:
+        return 3.0 * decade
+    return 10.0 * decade
+
+
+def style_log_pdf_y_axis(ax: plt.Axes, ylim: tuple[float, float]) -> None:
+    ax.set_yscale("log")
+    ax.set_ylim(*ylim)
+    ax.yaxis.set_major_locator(LogLocator(base=10.0))
+    ax.yaxis.set_major_formatter(FuncFormatter(decade_tick_formatter))
+    ax.yaxis.set_minor_locator(LogLocator(base=10.0, subs=np.arange(2.0, 10.0) * 0.1))
+    ax.yaxis.set_minor_formatter(NullFormatter())
+
+
+def style_btc_x_axis(ax: plt.Axes) -> None:
+    ax.set_xscale("log")
+    ax.set_xlim(*BTC_XLIM)
+    ax.set_xticks(decade_ticks(BTC_XLIM, BTC_XTICK_DECADE_STEP))
+    ax.xaxis.set_major_formatter(FuncFormatter(decade_tick_formatter))
+    ax.tick_params(axis="x", labelsize=BTC_XTICK_LABELSIZE)
+
+
+def style_btc_axis(ax: plt.Axes, data_by_case: dict[str, dict[str, np.ndarray]]) -> None:
+    if BTC_KIND == "cdf":
+        ax.set_ylim(0.0, 1.0)
+        ax.set_yticks(np.linspace(0.0, 1.0, 6))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y:g}"))
+        return
+
+    style_log_pdf_y_axis(ax, pdf_log_axis_settings(data_by_case))
+
+
+def pdf_log_axis_settings(data_by_case: dict[str, dict[str, np.ndarray]]) -> tuple[float, float]:
+    if BTC_YMIN is not None and BTC_YMAX is not None:
+        ymin = float(BTC_YMIN)
+        ymax = float(BTC_YMAX)
+        if ymin <= 0.0 or ymax <= ymin:
+            raise ValueError(f"Invalid mechanism BTC log y limits: {(ymin, ymax)}")
+        return ymin, ymax
+
+    values = []
+    for case, _, _ in CASES:
+        for key in ["pdf_initial", "pdf_final"]:
+            pdf = positive_pdf(data_by_case[case][key])
+            visible = pdf[(pdf[:, 0] >= BTC_XLIM[0]) & (pdf[:, 0] <= BTC_XLIM[1]) & (pdf[:, 1] > 0.0)]
+            if visible.size:
+                values.append(visible[:, 1])
+    if not values:
+        ymin, ymax = 1.0e-8, 1.0e-3
+    else:
+        y = np.concatenate(values)
+        ymin = 10.0 ** np.floor(np.log10(max(float(np.nanpercentile(y, 1.0)), 1.0e-300)))
+        ymax = nice_log_upper(float(np.nanmax(y)) * 1.08)
+    if BTC_YMIN is not None:
+        ymin = float(BTC_YMIN)
+    if BTC_YMAX is not None:
+        ymax = float(BTC_YMAX)
+    elif BTC_YMAX_SCALED is not None:
+        ymax = float(BTC_YMAX_SCALED) * 1.0e-5
+    if ymin <= 0.0 or ymax <= ymin:
+        raise ValueError(f"Invalid mechanism BTC log y limits: {(ymin, ymax)}")
+    return ymin, ymax
+
+
+def btc_plot_inputs(data: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray, str, str, str]:
+    if BTC_KIND == "cdf":
+        return (
+            positive_curve(data["cdf_initial"]),
+            positive_curve(data["cdf_final"]),
+            "BTC",
+            "Cumulative probability",
+            "_cdf",
+        )
+    return (
+        positive_pdf(data["pdf_initial"]),
+        positive_pdf(data["pdf_final"]),
+        "BTC",
+        "PDF",
+        "",
+    )
+
+
 def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]]) -> None:
-    v_norm = Normalize(vmin=0.0, vmax=18.0e-6)
+    v_norm = flow_norm(data_by_case)
     v_cmap = plt.get_cmap("coolwarm")
 
     r_norm = Normalize(vmin=0.0, vmax=12.0)
     r_cmap = plt.get_cmap("magma")
     deleted_color = "#2ca02c"
 
-    pdf_ymax = 0.0
-    for case, _, _ in CASES:
-        for key in ["pdf_initial", "pdf_final"]:
-            pdf = data_by_case[case][key]
-            positive = pdf[pdf[:, 0] > 0.0]
-            if positive.size:
-                pdf_ymax = max(pdf_ymax, float(np.nanmax(positive[:, 1])))
-    pdf_ymax *= 1.08
-    pdf_scale = 1.0e-5
-    pdf_ticks = np.arange(0.0, 10.0 + 0.1, 2.0) * pdf_scale
+    _, _, btc_title, btc_ylabel, output_suffix = btc_plot_inputs(data_by_case[CASES[0][0]])
 
     fig, axes = plt.subplots(3, 3, figsize=(10.4, 8.9))
     fig.subplots_adjust(left=0.07, right=0.88, top=0.94, bottom=0.08, wspace=0.16, hspace=0.28)
@@ -190,8 +334,7 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
         init = data_by_case[case]["init"]
         final = data_by_case[case]["final"]
         delta = data_by_case[case]["delta"]
-        pdf0 = data_by_case[case]["pdf_initial"]
-        pdf1 = data_by_case[case]["pdf_final"]
+        curve0, curve1, _, _, _ = btc_plot_inputs(data_by_case[case])
 
         ax = axes[0, col]
         lc = LineCollection(to_segments_cm(final), cmap=v_cmap, norm=v_norm, linewidths=1.0, capstyle="round")
@@ -216,31 +359,17 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
             ax.text(-0.30, 0.5, "Aperture reduction", transform=ax.transAxes, rotation=90, ha="center", va="center", fontsize=14)
 
         ax = axes[2, col]
-        pdf0_positive = pdf0[pdf0[:, 0] > 0.0]
-        pdf1_positive = pdf1[pdf1[:, 0] > 0.0]
-        ax.plot(pdf0_positive[:, 0], pdf0_positive[:, 1], color="#4C78A8", lw=2.1, label="Initial")
-        ax.plot(pdf1_positive[:, 0], pdf1_positive[:, 1], color="#F28E2B", lw=2.1, ls="--", label="Final")
-        ax.set_xscale("log")
-        ax.set_xlim(1.0e3, 1.0e6)
-        ax.set_ylim(0.0, pdf_ymax)
-        ax.set_yticks(pdf_ticks)
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y / pdf_scale:.0f}"))
-        ax.text(
-            -0.02,
-            1.0,
-            r"$\times 10^{-5}$",
-            transform=ax.transAxes,
-            ha="right",
-            va="center",
-            fontsize=11,
-        )
+        ax.plot(curve0[:, 0], curve0[:, 1], color="#4C78A8", lw=2.1, label="Initial")
+        ax.plot(curve1[:, 0], curve1[:, 1], color="#F28E2B", lw=2.1, ls="-", label="Final")
+        style_btc_x_axis(ax)
+        style_btc_axis(ax, data_by_case)
         ax.set_xlabel("Arrival time (s)", fontsize=12)
         if col == 0:
-            ax.set_ylabel("PDF", fontsize=12)
-            ax.text(-0.30, 0.5, "BTC response", transform=ax.transAxes, rotation=90, ha="center", va="center", fontsize=14)
+            ax.set_ylabel(btc_ylabel, fontsize=12)
+            ax.text(-0.30, 0.5, btc_title, transform=ax.transAxes, rotation=90, ha="center", va="center", fontsize=14)
         ax.tick_params(labelsize=11, length=3, width=0.8)
         ax.grid(True, alpha=0.25)
-        ax.legend(frameon=False, fontsize=10, loc="upper right")
+        ax.legend(frameon=False, fontsize=10, loc="upper left" if BTC_KIND == "cdf" else "upper right")
 
     sm = ScalarMappable(norm=v_norm, cmap=v_cmap)
     cbar = fig.colorbar(sm, ax=axes[0, :], fraction=0.025, pad=0.015)
@@ -254,35 +383,26 @@ def plot_mechanism_overview_legacy(data_by_case: dict[str, dict[str, np.ndarray]
     cbar.set_ticks(np.linspace(0.0, 12.0, 7))
     cbar.ax.tick_params(labelsize=11)
     cbar.set_label(r"$-\Delta b$ ($\mu$m)", fontsize=12)
-    save(fig, "paper_fig_mechanism_overview")
+    save(fig, f"paper_fig_mechanism_overview{output_suffix}")
 
 
 def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarray]]) -> None:
-    v_norm = Normalize(vmin=0.0, vmax=18.0e-6)
+    v_norm = flow_norm(data_by_case)
     v_cmap = plt.get_cmap("coolwarm")
 
     r_norm = Normalize(vmin=0.0, vmax=12.0)
     r_cmap = plt.get_cmap("magma")
     deleted_color = "#2ca02c"
 
-    pdf_ymax = 0.0
-    for case, _, _ in CASES:
-        for key in ["pdf_initial", "pdf_final"]:
-            pdf = data_by_case[case][key]
-            positive = pdf[pdf[:, 0] > 0.0]
-            if positive.size:
-                pdf_ymax = max(pdf_ymax, float(np.nanmax(positive[:, 1])))
-    pdf_ymax *= 1.08
-    pdf_scale = 1.0e-5
-    pdf_ticks = np.arange(0.0, 10.0 + 0.1, 2.0) * pdf_scale
+    _, _, btc_title, btc_ylabel, output_suffix = btc_plot_inputs(data_by_case[CASES[0][0]])
 
     fig, axes = plt.subplots(3, 4, figsize=(11.8, 8.7))
     fig.subplots_adjust(left=0.13, right=0.97, top=0.91, bottom=0.15, wspace=0.06, hspace=0.20)
     for ax in axes[:, 3]:
         pos = ax.get_position()
-        ax.set_position([pos.x0 + 0.025, pos.y0, pos.width - 0.010, pos.height])
+        ax.set_position([pos.x0 + 0.045, pos.y0, pos.width - 0.025, pos.height])
 
-    column_titles = ["Initial flow", "Final flow", "Aperture reduction", "BTC response"]
+    column_titles = ["Initial flow", "Final flow", "Aperture reduction", btc_title]
     for col, title in enumerate(column_titles):
         axes[0, col].set_title(title, fontsize=15, pad=10)
 
@@ -290,8 +410,7 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
         init = data_by_case[case]["init"]
         final = data_by_case[case]["final"]
         delta = data_by_case[case]["delta"]
-        pdf0 = data_by_case[case]["pdf_initial"]
-        pdf1 = data_by_case[case]["pdf_final"]
+        curve0, curve1, _, _, _ = btc_plot_inputs(data_by_case[case])
 
         ax = axes[row, 0]
         lc = LineCollection(to_segments_cm(init), cmap=v_cmap, norm=v_norm, linewidths=1.0, capstyle="round")
@@ -323,31 +442,17 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
             ax.set_xlabel("")
 
         ax = axes[row, 3]
-        pdf0_positive = pdf0[pdf0[:, 0] > 0.0]
-        pdf1_positive = pdf1[pdf1[:, 0] > 0.0]
-        ax.plot(pdf0_positive[:, 0], pdf0_positive[:, 1], color="#4C78A8", lw=2.1, label="Initial")
-        ax.plot(pdf1_positive[:, 0], pdf1_positive[:, 1], color="#F28E2B", lw=2.1, ls="--", label="Final")
-        ax.set_xscale("log")
-        ax.set_xlim(1.0e3, 1.0e6)
-        ax.set_ylim(0.0, pdf_ymax)
-        ax.set_yticks(pdf_ticks)
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y / pdf_scale:.0f}"))
-        ax.text(
-            -0.02,
-            1.0,
-            r"$\times 10^{-5}$",
-            transform=ax.transAxes,
-            ha="right",
-            va="center",
-            fontsize=11,
-        )
+        ax.plot(curve0[:, 0], curve0[:, 1], color="#4C78A8", lw=2.1, label="Initial")
+        ax.plot(curve1[:, 0], curve1[:, 1], color="#F28E2B", lw=2.1, ls="-", label="Final")
+        style_btc_x_axis(ax)
+        style_btc_axis(ax, data_by_case)
         ax.set_xlabel("Arrival time (s)", fontsize=12 if row == len(CASES) - 1 else 0)
         if row < len(CASES) - 1:
             ax.set_xlabel("")
         if row == 0:
             ax.legend(frameon=False, fontsize=10, loc="upper right")
         if row == 1:
-            ax.set_ylabel("PDF", fontsize=12)
+            ax.set_ylabel(btc_ylabel, fontsize=12)
         ax.tick_params(labelsize=11, length=3, width=0.8)
         ax.grid(True, alpha=0.25)
 
@@ -381,7 +486,7 @@ def plot_mechanism_overview_vertical(data_by_case: dict[str, dict[str, np.ndarra
     cbar.set_ticks(np.linspace(0.0, 12.0, 7))
     cbar.ax.tick_params(labelsize=11)
     cbar.ax.set_title(r"Aperture reduction, $-\Delta b$ ($\mu$m)", fontsize=12, pad=6)
-    save(fig, "paper_fig_mechanism_overview_vertical")
+    save(fig, f"paper_fig_mechanism_overview_vertical{output_suffix}")
 
 
 def plot_heterogeneity_vs_btc(data_by_case: dict[str, dict[str, np.ndarray]]) -> list[dict[str, float | str]]:

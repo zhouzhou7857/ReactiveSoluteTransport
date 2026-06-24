@@ -1,0 +1,55 @@
+0. Parameters
+fract_aperture generation = file
+nb part = 1000000
+p_lim = 0.05
+option matrix = 0
+DFN file = Manuscript3_dfn_flow_aperture_btc_ca25_dp500_np1e6_rdt25_n2_20260614_p9_a1p5_final_geometry.txt
+simulation mode = 2
+Chemistry mode = custom_delta_v
+Active chemistry coupling: particle-age cumulative DeltaV law
+Chemistry DeltaV(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+Chemistry parameters: A1=0 k1=0 A2=0 k2=0 L=0 rational_pinf=0 rational_w=0 rational_a10=0 rational_a2=0 Vref=0.289442 thickness=1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
+Deprecated inactive chemistry parameters retained for compatibility: C0=500 decay=0.005 stoich=1 molar_volume=7.4e-05
+Domain bounds: min(-0.05,-0.05), max(0.05,0.05)
+1. Fracture network generation
+DFN meshes before backbone: 150, left-border meshes: 5, right-border meshes: 5, meshes inside domain: 150
+DFN extents: min(-0.05,-0.0412053), max(0.05,0.0434915)
+DFN vs domain x-gap: left 0, right 0
+Fluid flow computation in the fracture network
+DFN meshes after backbone: 150, left-border meshes: 5, right-border meshes: 5, meshes inside domain: 150
+DFN extents: min(-0.05,-0.0412053), max(0.05,0.0434915)
+DFN vs domain x-gap: left 0, right 0
+Timing: initial connectivity+flow = 0.00984739 s
+2. Transport process computation - Particle displacement
+Particle output settings: record_positions=0, stream_positions=0, position_stride=1, position_max_rows=0, record_initial_positions=0, write_chemistry_snapshots=0, chemistry_stride=1, chemistry_max_rows=0, record_histories=0, use_projection_cache=0, record_segment_times=0, store_arrival_times=1, active_only_particles=1, active_compact_interval=100
+Initial transport diagnostics:
+  nb_part = 1000000, t_injection = 0, particle_time_share = 0.005
+  fracture_volume = 9.86081e-06, particle_volume = 8.89983e-12
+  estimated_particle_residence_time = 5539.89 s
+  diagnostics file = ./../../Output/initial_transport_diagnostics.txt
+Active-only particle storage enabled: reserve=1000000
+Initial inlet allocation (mesh_index -> count):
+12 -> 200001
+28 -> 200001
+34 -> 199999
+40 -> 200000
+149 -> 199999
+Final inlet allocation (mesh_index -> count):
+12 -> 200001
+28 -> 200001
+34 -> 199999
+40 -> 200000
+149 -> 199999
+Timing total for all steps: 26.2766 s
+3. Result post-processing and writting
+Diagnostics: arrived=1000000 total=1000000 not_arrived=0 mean_t=27617.7 min_t=4432.28 max_t=88816.2
+Diagnostics sample arrival: sample=0 t=4771.45
+Diagnostics sample arrival: sample=1 t=4976.51
+Diagnostics sample arrival: sample=2 t=5000
+Diagnostics sample arrival: sample=3 t=5000
+Diagnostics sample arrival: sample=4 t=4977.02
+Timing: results output = 0.0786982 s
+CPU Time = 26
+
+
+[stderr]

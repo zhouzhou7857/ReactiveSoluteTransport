@@ -16,12 +16,26 @@
 #include <fstream>
 #include <cstdlib>
 #include <set>
+#include <queue>
+#include <string>
 #include <boost/math/special_functions/erf.hpp>
 
 using namespace std;
 
 void NodeInsertionMap(int,int,FractureMesh,NodeFracturesMap&);
 void add_neigh_nodes(set<int>&,NodeFracturesMap,int);
+
+static bool EnvFlagEnabled(const char* name){
+	const char* value = std::getenv(name);
+	if (value==NULL){return false;}
+	string text(value);
+	return text=="1" || text=="true" || text=="TRUE" || text=="yes" || text=="YES" || text=="on" || text=="ON";
+}
+
+static bool StrictTopoBackboneEnabled(){
+	return EnvFlagEnabled("RST_STRICT_TOPO_BACKBONE");
+}
+
 // Modified by Wenyu on 2026/1/7; check if left and right borders are connected without going through the filled mesh
 static bool LeftRightConnectedWithoutMesh(const NetworkMeshes& net_mesh,int skip_mesh_index){
 	NodeFracturesMap node_fract_map;
@@ -799,6 +813,67 @@ set<int> NetworkMeshes::return_connected_nodes(){
 	return connected_nodes;
 }
 
+// return nodes in connected components that touch both left and right borders
+set<int> NetworkMeshes::return_left_right_connected_nodes(){
+	NodeFracturesMap node_fract_map;
+	for (vector<FractureMesh>::iterator it=meshes.begin();it!=meshes.end();it++){
+		if (it->aperture<=0.0){continue;}
+		NodeInsertionMap(it->p_ori.index,it->p_tar.index,*it,node_fract_map);
+		NodeInsertionMap(it->p_tar.index,it->p_ori.index,*it,node_fract_map);
+	}
+
+	set<int> all_nodes;
+	for (NodesMap::iterator it=nodes_map.begin();it!=nodes_map.end();it++){
+		all_nodes.insert(it->first);
+	}
+	for (NodeFracturesMap::iterator it=node_fract_map.begin();it!=node_fract_map.end();it++){
+		all_nodes.insert(it->first);
+		for (HydrauPropMap::iterator jt=it->second.begin();jt!=it->second.end();jt++){
+			all_nodes.insert(jt->first);
+		}
+	}
+
+	set<int> visited;
+	set<int> retained_nodes;
+	for (set<int>::iterator start=all_nodes.begin();start!=all_nodes.end();start++){
+		if (visited.find(*start)!=visited.end()){continue;}
+
+		set<int> component;
+		queue<int> frontier;
+		bool touches_left = false;
+		bool touches_right = false;
+		frontier.push(*start);
+		visited.insert(*start);
+
+		while (!frontier.empty()){
+			int node = frontier.front();
+			frontier.pop();
+			component.insert(node);
+
+			BordersMap::iterator border_it = border_map.find(node);
+			if (border_it!=border_map.end()){
+				if (border_it->second==LEFT_BORDER){touches_left = true;}
+				if (border_it->second==RIGHT_BORDER){touches_right = true;}
+			}
+
+			NodeFracturesMap::iterator neigh_it = node_fract_map.find(node);
+			if (neigh_it==node_fract_map.end()){continue;}
+			for (HydrauPropMap::iterator next=neigh_it->second.begin();next!=neigh_it->second.end();next++){
+				int next_node = next->first;
+				if (visited.find(next_node)==visited.end()){
+					visited.insert(next_node);
+					frontier.push(next_node);
+				}
+			}
+		}
+
+		if (touches_left && touches_right){
+			retained_nodes.insert(component.begin(),component.end());
+		}
+	}
+	return retained_nodes;
+}
+
 vector<FractureMesh> NetworkMeshes::return_mesh_from_node_ori(int node_index){
 	vector<FractureMesh> mesh_list;
 	for (vector<FractureMesh>::iterator it=meshes.begin();it!=meshes.end();it++){
@@ -887,7 +962,15 @@ set<int> NetworkMeshes::return_nodes_from_velocity(Parameters param,double veloc
 NetworkMeshes NetworkMeshes::return_backbone(Parameters param,double velocity_threshold,string option){
 	NetworkMeshes new_network_meshes;
 	// selection of the network with nodes connected to the borders
-	set<int> connected_nodes=return_connected_nodes();
+	set<int> connected_nodes;
+	if (StrictTopoBackboneEnabled()){
+		connected_nodes=return_left_right_connected_nodes();
+		cout << "Strict topological backbone prefilter: retained nodes = "
+		     << connected_nodes.size() << " / " << nodes_map.size() << endl;
+	}
+	else{
+		connected_nodes=return_connected_nodes();
+	}
 	if (connected_nodes.size()==0){return new_network_meshes;}
 	new_network_meshes=return_network_from_nodes(connected_nodes);
 	// selection of the meshes with flow velocities larger than a given threshold

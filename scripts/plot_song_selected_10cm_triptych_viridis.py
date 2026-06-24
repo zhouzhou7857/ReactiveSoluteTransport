@@ -15,9 +15,9 @@ OUTPUT_PNG = OUTPUT_ROOT / "song_selected_10cm_triptych_viridis.png"
 OUTPUT_PDF = OUTPUT_ROOT / "song_selected_10cm_triptych_viridis.pdf"
 
 CASES = [
-    ("p9_a1p5", 9, 1.5),
-    ("p12_a2p0", 12, 2.0),
-    ("p16_a2p5", 16, 2.5),
+    ("p9_a1p5", 9, 1.5, "DFN 1"),
+    ("p12_a2p0", 12, 2.0, "DFN 2"),
+    ("p16_a2p5", 16, 2.5, "DFN 3"),
 ]
 
 
@@ -56,18 +56,18 @@ def main():
     )
 
     loaded = {}
-    for case_name, _, _ in CASES:
+    for case_name, _, _, _ in CASES:
         path = INPUT_ROOT / case_name / f"{case_name}_raw_filemode.txt"
         loaded[case_name] = load_filemode_dfn(path)
 
     norm = Normalize(vmin=0.0, vmax=2.0e-5)
     cmap = plt.get_cmap("viridis")
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.85))
-    fig.subplots_adjust(left=0.08, right=0.90, top=0.83, bottom=0.22, wspace=0.18)
+    fig, axes = plt.subplots(1, 3, figsize=(7.6, 2.85))
+    fig.subplots_adjust(left=0.08, right=0.90, top=0.83, bottom=0.30, wspace=0.28)
 
     last_lc = None
-    for idx, (ax, (case_name, p, a)) in enumerate(zip(axes, CASES)):
+    for idx, (ax, (case_name, p, a, dfn_label)) in enumerate(zip(axes, CASES)):
         data = loaded[case_name].copy()
         data[:, [0, 2]] += 0.05
         data[:, [1, 3]] += 0.05
@@ -101,6 +101,15 @@ def main():
             ha="center",
             va="bottom",
             fontsize=13,
+        )
+        ax.text(
+            0.5,
+            -0.34,
+            dfn_label,
+            transform=ax.transAxes,
+            ha="center",
+            va="top",
+            fontsize=12,
         )
 
     cbar = fig.colorbar(last_lc, ax=axes, fraction=0.035, pad=0.02)

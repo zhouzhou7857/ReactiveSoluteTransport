@@ -1,0 +1,25 @@
+
+
+[stderr]
+Input file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614_fixed/phreeqc/p12_a2p0/p12_a2p0.pqi
+
+Output file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614_fixed/phreeqc/p12_a2p0/p12_a2p0.pqo
+
+Database file: /home/zhouw/local/phreeqc-3.8.6-17100/database/phreeqc.dat
+
+              █▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█
+              ║                                            ║
+              ║             * PHREEQC-3.8.6 *              ║
+              ║                                            ║
+              ║      A hydrogeochemical transport model    ║
+              ║                                            ║
+              ║                    by                      ║
+              ║       D.L. Parkhurst and C.A.J. Appelo     ║
+              ║                                            ║
+              ║              January  7, 2025              ║
+              █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█
+
+
+Initializing...                                                                 
+
+End of Run after 0.060127 Seconds.

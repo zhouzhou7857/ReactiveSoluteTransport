@@ -21,6 +21,7 @@ SEGMENTATION_NUMBERS = [
     for item in os.environ.get("RST_DFN3_SEG_VALUES", "1,2,3,4,5").split(",")
     if item.strip()
 ]
+BASELINE_N4_RUN_OVERRIDE = os.environ.get("RST_DFN3_SEG_BASELINE_N4_RUN")
 NB_PART = os.environ.get("RST_NB_PART", "1000000")
 BTC_NB_PART = os.environ.get("RST_BTC_NB_PART", "100000")
 REACTION_DT = os.environ.get("RST_REACTION_DT", "100")
@@ -37,6 +38,15 @@ def main() -> None:
     rows = ["segmentation_n,run_tag,run_folder"]
     for segmentation_n in SEGMENTATION_NUMBERS:
         label = f"n{segmentation_n}"
+        if segmentation_n == 4 and BASELINE_N4_RUN_OVERRIDE:
+            baseline = Path(BASELINE_N4_RUN_OVERRIDE)
+            if not baseline.is_absolute():
+                baseline = REPO_ROOT / baseline
+            final_cdf = baseline / "btc_cases" / "p16_a2p5" / "final" / "raw_output" / "cdf.txt"
+            if (baseline / "summary.csv").exists() and final_cdf.exists():
+                print(f"[reuse] segmentation_n=4 -> {baseline}", flush=True)
+                rows.append(f"{segmentation_n},{baseline.name},{baseline}")
+                continue
         run_tag = f"{RUN_GROUP}_{label}"
         run_folder = OUTPUT_DIR / run_tag
         final_cdf = run_folder / "btc_cases" / "p16_a2p5" / "final" / "raw_output" / "cdf.txt"
@@ -62,8 +72,9 @@ def main() -> None:
                 "RST_SKIP_INITIAL_BTC": "1",
                 "RST_PHREEQC_REFERENCE_MODE": PHREEQC_REFERENCE_MODE,
                 "RST_RESUME_EXISTING": "1",
-                "RST_BTC_T_MAX": "1e7",
-                "RST_BTC_REACTION_DT": "5000",
+                "RST_BTC_T_MAX": os.environ.get("RST_BTC_T_MAX", "1e7"),
+                "RST_BTC_REACTION_DT": os.environ.get("RST_BTC_REACTION_DT", "1e7"),
+                "RST_BTC_NT": os.environ.get("RST_BTC_NT", "250"),
                 "RST_RECORD_PARTICLE_POSITIONS": "0",
                 "RST_RECORD_INITIAL_PARTICLE_POSITIONS": "0",
                 "RST_WRITE_PARTICLE_CHEMISTRY_SNAPSHOTS": "0",

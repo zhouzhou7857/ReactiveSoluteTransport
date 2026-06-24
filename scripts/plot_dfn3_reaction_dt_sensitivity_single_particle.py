@@ -17,9 +17,9 @@ OUTPUT_DIR = REPO_ROOT / "Output"
 CASE = "p16_a2p5"
 CASE_LABEL = "DFN 3"
 PDF_Y_SCALE = 1.0e-5
-ARRIVAL_TIME_XLIM = (1.0e3, 1.0e7)
-ARRIVAL_TIME_TICKS = [1.0e3, 1.0e4, 1.0e5, 1.0e6, 1.0e7]
-COLORS = ["#4C78A8", "#F28E2B", "#59A14F", "#C44E52"]
+ARRIVAL_TIME_XLIM = (1.0e2, 1.0e7)
+ARRIVAL_TIME_TICKS = [1.0e2, 1.0e3, 1.0e4, 1.0e5, 1.0e6, 1.0e7]
+COLORS = ["#4C78A8", "#F28E2B", "#59A14F", "#C44E52", "#8A60B0", "#9D7660", "#E15759", "#76B7B2"]
 APERTURE_CMAP = plt.get_cmap("magma_r")
 
 
@@ -138,7 +138,8 @@ def style_time_axis(ax: plt.Axes) -> None:
 
 
 def write_metrics(runs: list[dict[str, object]]) -> list[dict[str, object]]:
-    reference_cdf = runs[0]["cdf"]
+    reference_run = next((run for run in runs if np.isclose(float(run["reaction_dt"]), 100.0)), runs[0])
+    reference_cdf = reference_run["cdf"]
     assert isinstance(reference_cdf, np.ndarray)
     rows = []
     for run in runs:
@@ -180,15 +181,19 @@ def plot_btc(runs: list[dict[str, object]]) -> None:
         assert isinstance(pdf, np.ndarray)
         assert isinstance(cdf, np.ndarray)
         if pdf.size:
-            pdf_ymax = max(pdf_ymax, float(np.nanmax(pdf[:, 1])))
+            visible = (pdf[:, 0] >= ARRIVAL_TIME_XLIM[0]) & (pdf[:, 0] <= ARRIVAL_TIME_XLIM[1])
+            values = pdf[visible, 1] if np.any(visible) else pdf[:, 1]
+            pdf_ymax = max(pdf_ymax, float(np.nanmax(values)))
         axes[0].plot(pdf[:, 0], pdf[:, 1], lw=1.5, color=color, label=str(run["label"]))
         axes[1].plot(cdf[:, 0], cdf[:, 1], lw=1.5, color=color, label=str(run["label"]))
 
     for ax in axes:
         style_time_axis(ax)
     axes[0].set_ylabel("PDF", fontsize=11)
-    axes[0].set_ylim(0.0, 6.0 * PDF_Y_SCALE)
-    axes[0].yaxis.set_major_locator(FixedLocator([0.0, 1.5e-5, 3.0e-5, 4.5e-5, 6.0e-5]))
+    tick_step = 1.5 * PDF_Y_SCALE
+    pdf_ylim_top = max(3.0 * PDF_Y_SCALE, np.ceil(pdf_ymax / tick_step) * tick_step)
+    axes[0].set_ylim(0.0, pdf_ylim_top)
+    axes[0].yaxis.set_major_locator(FixedLocator(np.arange(0.0, pdf_ylim_top + 0.5 * tick_step, tick_step)))
     axes[0].yaxis.set_major_formatter(FuncFormatter(pdf_y_formatter))
     axes[0].text(0.01, 1.015, r"$\times 10^{-5}$", transform=axes[0].transAxes, ha="left", va="bottom", fontsize=8)
     axes[1].set_ylabel("CDF", fontsize=11)

@@ -32,14 +32,14 @@ OUTPUT_DIR = REPO_ROOT / "Output"
 PRECIP_SOURCE = (
     REPO_ROOT
     / "Output"
-    / "Benchmark"
-    / "gypsum_single_fracture_10cm_ap5mm"
+    / "Manuscript2_gypsum_single_fracture_10cm_ap5mm_precipitation_total_reference_initial_AoverV（沉淀bench使用，新增局部体积修正）"
+    / "scripts_snapshot"
     / "run_total_injection_reference_volume_precipitation_benchmark.py"
 )
 DISS_SOURCE_DIR = (
     REPO_ROOT
     / "Output"
-    / "gypsum_single_fracture_10cm_ap5mm_dissolution_np1e5_20260526_112515 （single 裂缝溶解测试 benchmar）"
+    / "Manuscript2_gypsum_single_fracture_10cm_ap5mm_dissolution_total_reference_initial_AoverV（溶解bench使用，新增局部体积修正）"
 )
 DISS_SOURCE = DISS_SOURCE_DIR / "run_fixed_np1e5_gypsum_dissolution.py"
 DISS_PLOT_SOURCE = DISS_SOURCE_DIR / "plot_and_analyze_results.py"
@@ -89,7 +89,13 @@ def common_runtime_env() -> dict[str, str]:
     return env
 
 
-def configure_precipitation_module(base, timestamp: str, area_rule: str):
+def configure_precipitation_module(
+    base,
+    timestamp: str,
+    area_rule: str,
+    thickness_m: float | None = None,
+    porosity: float | None = None,
+):
     run_tag = (
         "Manuscript_gypsum_single_fracture_10cm_ap5mm_precipitation_"
         f"{AREA_RULE_LABELS[area_rule]}_{timestamp}"
@@ -122,6 +128,12 @@ def configure_precipitation_module(base, timestamp: str, area_rule: str):
     base.DOMAIN_NAME = f"{run_tag}_domain_{{label}}.txt"
     base.SIM_NAME = f"{run_tag}_sim_{{label}}.txt"
     base.DFN_NAME = f"{run_tag}_dfn_n{{segments}}.txt"
+    if thickness_m is not None:
+        base.THICKNESS = thickness_m
+        base.A_REF_M2 = 2.0 * base.LENGTH * base.THICKNESS
+        base.A_REF_CM2 = base.A_REF_M2 * 1.0e4
+    if porosity is not None:
+        base.POROSITY = porosity
 
     return output_root
 
@@ -156,10 +168,47 @@ def patch_precipitation_area_rule(base, area_rule: str) -> None:
     base.generate_phreeqc_input = generate_phreeqc_input_initial_aoverv
 
 
-def run_precipitation(timestamp: str, prepare_only: bool, area_rule: str) -> Path:
+def patch_precipitation_reaction_dt(base, reaction_dt_s: float | None) -> None:
+    if reaction_dt_s is None:
+        return
+
+    def write_simulation_file_fixed_rdt(label: str, travel_time: float, vref: float) -> str:
+        name = base.SIM_NAME.format(label=label)
+        path = base.INPUT_DIR / "Simulation_files" / name
+        output_interval = min(1.0e4, max(travel_time / 10.0, 1.0))
+        path.write_text(
+            f"{base.NB_PART}\n"
+            f"{base.PROBA_TRANSFER}\n"
+            f"{base.SIMU_OPTION}\n"
+            f"{base.T_MIN:.6e}\n"
+            f"{base.GLOBAL_TOTAL_TIME:.6e}\n"
+            f"{base.NT}\n"
+            f"{base.SEED}\n"
+            f"{base.GLOBAL_INJECTION_TIME:.6e}\n"
+            f"{output_interval:.6e}\n"
+            f"{reaction_dt_s:.6e}\n"
+            f"{vref:.12e}\n"
+            f"{base.THICKNESS:.12e}\n",
+            encoding="ascii",
+        )
+        base.mirror_new_input(path, "Simulation_files")
+        return name
+
+    base.write_simulation_file = write_simulation_file_fixed_rdt
+
+
+def run_precipitation(
+    timestamp: str,
+    prepare_only: bool,
+    area_rule: str,
+    thickness_m: float | None = None,
+    reaction_dt_s: float | None = None,
+    porosity: float | None = None,
+) -> Path:
     base = load_module(PRECIP_SOURCE, "manuscript_precip_total_reference")
-    output_root = configure_precipitation_module(base, timestamp, area_rule)
+    output_root = configure_precipitation_module(base, timestamp, area_rule, thickness_m, porosity)
     patch_precipitation_area_rule(base, area_rule)
+    patch_precipitation_reaction_dt(base, reaction_dt_s)
     if prepare_only:
         base.ensure_dirs()
         setups = [base.compute_setup(travel_time) for travel_time in base.TRAVEL_TIMES]
@@ -168,6 +217,7 @@ def run_precipitation(timestamp: str, prepare_only: bool, area_rule: str) -> Pat
             {
                 "run_tag": base.RUN_TAG,
                 "nb_part": base.NB_PART,
+                "porosity": base.POROSITY,
                 "segment_counts": base.SEGMENT_COUNTS,
                 "travel_time_cases": [asdict(setup) for setup in setups],
                 "area_rule": area_rule,
@@ -187,7 +237,13 @@ def run_precipitation(timestamp: str, prepare_only: bool, area_rule: str) -> Pat
     return output_root
 
 
-def configure_dissolution_module(diss, timestamp: str, area_rule: str):
+def configure_dissolution_module(
+    diss,
+    timestamp: str,
+    area_rule: str,
+    thickness_m: float | None = None,
+    porosity: float | None = None,
+):
     run_tag = (
         "Manuscript_gypsum_single_fracture_10cm_ap5mm_dissolution_"
         f"{AREA_RULE_LABELS[area_rule]}_{timestamp}"
@@ -204,6 +260,10 @@ def configure_dissolution_module(diss, timestamp: str, area_rule: str):
     diss.PHREEQC_DIR = run_root / "phreeqc"
     diss.PT_DIR = run_root / "pt_cases"
     diss.LOG_DIR = run_root / "logs"
+    if thickness_m is not None:
+        diss.THICKNESS_M = thickness_m
+    if porosity is not None:
+        diss.POROSITY = porosity
     return run_root
 
 
@@ -277,6 +337,7 @@ def patch_dissolution_total_reference(diss, area_rule: str):
             f"- injected water: pure water",
             f"- total/injection time: {diss.T_TOTAL_S:.6e} s",
             f"- particle count: {diss.NB_PART}",
+            f"- matrix porosity parameter: {diss.POROSITY:.12e}",
             "- PHREEQC reference volume: Vref = Q_in * t_injection for each velocity case",
             "- PHREEQC mineral amount: initial gypsum solid volume = Vref",
             f"- PHREEQC area rule: {area_rule_description(area_rule)}",
@@ -302,18 +363,30 @@ def patch_dissolution_total_reference(diss, area_rule: str):
     diss.write_readme = write_readme_total_reference
 
 
-def run_dissolution(timestamp: str, prepare_only: bool, area_rule: str) -> Path:
+def run_dissolution(
+    timestamp: str,
+    prepare_only: bool,
+    area_rule: str,
+    thickness_m: float | None = None,
+    reaction_dt_s: float | None = None,
+    porosity: float | None = None,
+) -> Path:
     diss = load_module(DISS_SOURCE, "manuscript_dissolution_total_reference")
-    run_root = configure_dissolution_module(diss, timestamp, area_rule)
+    run_root = configure_dissolution_module(diss, timestamp, area_rule, thickness_m, porosity)
     patch_dissolution_total_reference(diss, area_rule)
 
     diss.ensure_dirs()
-    cases = diss.build_case_parameters(diss.DEFAULT_REACTION_DT_S)
+    cases = diss.build_case_parameters(reaction_dt_s if reaction_dt_s is not None else diss.DEFAULT_REACTION_DT_S)
     diss.write_input_parameter_summary(cases)
     diss.write_all_inputs(cases)
     diss.write_readme(cases, prepared_only=prepare_only)
     shutil.copy2(DISS_SOURCE, run_root / DISS_SOURCE.name)
     shutil.copy2(DISS_PLOT_SOURCE, run_root / DISS_PLOT_SOURCE.name)
+    if thickness_m is not None:
+        plot_path = run_root / DISS_PLOT_SOURCE.name
+        plot_text = plot_path.read_text(encoding="utf-8")
+        plot_text = plot_text.replace("THICKNESS_M = 0.1", f"THICKNESS_M = {thickness_m:.16g}")
+        plot_path.write_text(plot_text, encoding="utf-8")
     shutil.copy2(Path(__file__), run_root / Path(__file__).name)
     (run_root / "algorithm_summary.json").write_text(
         json.dumps(
@@ -324,6 +397,7 @@ def run_dissolution(timestamp: str, prepare_only: bool, area_rule: str) -> Path:
                 "fixed_fracture_area_m2": 2.0 * diss.LENGTH_M * diss.THICKNESS_M,
                 "initial_mean_aperture_m": diss.APERTURE_M,
                 "initial_a_over_v_1_per_m": 2.0 / diss.APERTURE_M,
+                "porosity": diss.POROSITY,
                 "source_case": str(DISS_SOURCE_DIR),
             },
             indent=2,
@@ -390,6 +464,24 @@ def main() -> None:
         default="fixed_fracture_area",
         help="PHREEQC reference-area rule",
     )
+    parser.add_argument(
+        "--thickness-m",
+        type=float,
+        default=None,
+        help="Override out-of-plane fracture thickness in meters.",
+    )
+    parser.add_argument(
+        "--reaction-dt",
+        type=float,
+        default=None,
+        help="Override operator-split RTM time step in seconds.",
+    )
+    parser.add_argument(
+        "--porosity",
+        type=float,
+        default=None,
+        help="Override matrix porosity parameter written to domain files.",
+    )
     args = parser.parse_args()
 
     if not PRECIP_SOURCE.exists():
@@ -401,11 +493,25 @@ def main() -> None:
     diss_root = None
     if args.case in {"both", "precipitation"}:
         print("[precipitation] total-reference benchmark", flush=True)
-        precip_root = run_precipitation(args.timestamp, args.prepare_only, args.area_rule)
+        precip_root = run_precipitation(
+            args.timestamp,
+            args.prepare_only,
+            args.area_rule,
+            args.thickness_m,
+            args.reaction_dt,
+            args.porosity,
+        )
         print(precip_root, flush=True)
     if args.case in {"both", "dissolution"}:
         print("[dissolution] total-reference benchmark", flush=True)
-        diss_root = run_dissolution(args.timestamp, args.prepare_only, args.area_rule)
+        diss_root = run_dissolution(
+            args.timestamp,
+            args.prepare_only,
+            args.area_rule,
+            args.thickness_m,
+            args.reaction_dt,
+            args.porosity,
+        )
         print(diss_root, flush=True)
 
     group_root = OUTPUT_DIR / f"Manuscript_gypsum_single_fracture_{AREA_RULE_LABELS[args.area_rule]}_benchmarks_{args.timestamp}"

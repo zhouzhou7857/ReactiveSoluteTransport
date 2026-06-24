@@ -1,0 +1,60 @@
+0. Parameters
+fract_aperture generation = file
+nb part = 1000000
+p_lim = 0.05
+option matrix = 0
+DFN file = manuscript_generated/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614_fixed/seg_n2/p9_a1p5_raw_filemode_seg_n2.txt
+simulation mode = 2
+Chemistry mode = custom_delta_v
+Active chemistry coupling: particle-age cumulative DeltaV law
+Chemistry DeltaV(t) = A1*(1-exp(-k1*t)) + A2*(1-exp(-k2*t)) + L*t
+Chemistry parameters: A1=-0.000132767 k1=0.00155664 A2=-7.87878e-05 k2=0.000165878 L=0 rational_pinf=0 rational_w=0 rational_a10=0 rational_a2=0 Vref=0.289442 thickness=1 eff_diff_height_factor=0 D_eff=0 t_eff=0 vp_width_correction=0 min_aperture=1e-12 debug=0
+Deprecated inactive chemistry parameters retained for compatibility: C0=500 decay=0.005 stoich=1 molar_volume=7.4e-05
+Domain bounds: min(-0.05,-0.05), max(0.05,0.05)
+1. Fracture network generation
+DFN meshes before backbone: 204, left-border meshes: 6, right-border meshes: 6, meshes inside domain: 204
+DFN extents: min(-0.05,-0.05), max(0.05,0.05)
+DFN vs domain x-gap: left 0, right 0
+Fluid flow computation in the fracture network
+DFN meshes after backbone: 152, left-border meshes: 5, right-border meshes: 5, meshes inside domain: 152
+DFN extents: min(-0.05,-0.0412053), max(0.05,0.0434915)
+DFN vs domain x-gap: left 0, right 0
+Timing: initial connectivity+flow = 0.0204807 s
+2. Transport process computation - Particle displacement
+Particle output settings: record_positions=0, stream_positions=0, position_stride=1, position_max_rows=0, record_initial_positions=0, write_chemistry_snapshots=0, chemistry_stride=1, chemistry_max_rows=0, record_histories=0, use_projection_cache=0, record_segment_times=0, store_arrival_times=0, active_only_particles=1, active_compact_interval=100
+Initial transport diagnostics:
+  nb_part = 1000000, t_injection = 1e+07, particle_time_share = 10
+  fracture_volume = 1.17673e-05, particle_volume = 1.44721e-07
+  estimated_particle_residence_time = 813.101 s
+  diagnostics file = ./../../Output/initial_transport_diagnostics.txt
+Continuous injection enabled: t_injection=1e+07, dt_inject=10
+Active-only particle storage enabled: reserve=1000000
+Initial inlet allocation (mesh_index -> count):
+10 -> 157973
+23 -> 60627
+27 -> 397339
+31 -> 255289
+145 -> 128772
+Timing step 40000/400001 t=1e+06: total_step=0.00275575 s, min_aperture=7.01433e-06 mesh_index=2
+Timing step 80000/400001 t=2e+06: total_step=0.00257949 s, min_aperture=6.57093e-06 mesh_index=2
+Timing step 120000/400001 t=3e+06: total_step=0.00259111 s, min_aperture=6.10913e-06 mesh_index=2
+Timing step 160000/400001 t=4e+06: total_step=0.00568009 s, min_aperture=5.6741e-06 mesh_index=2
+Timing step 200000/400001 t=5e+06: total_step=0.00441276 s, min_aperture=5.26338e-06 mesh_index=2
+Timing step 240000/400001 t=6e+06: total_step=0.00269452 s, min_aperture=4.90284e-06 mesh_index=51
+Timing step 280000/400001 t=7e+06: total_step=0.00293022 s, min_aperture=4.53482e-06 mesh_index=51
+Timing step 320000/400001 t=8e+06: total_step=0.00255778 s, min_aperture=4.20986e-06 mesh_index=51
+Timing step 360000/400001 t=9e+06: total_step=0.00322583 s, min_aperture=3.90454e-06 mesh_index=2
+Final inlet allocation (mesh_index -> count):
+10 -> 200001
+23 -> 199999
+27 -> 200000
+31 -> 200000
+145 -> 200000
+Timing total for all steps: 187.205 s
+3. Result post-processing and writting
+Diagnostics: arrived=0 total=1000000 not_arrived=1000000 mean_t=0 min_t=0 max_t=0
+Timing: results output = 0.0105488 s
+CPU Time = 186
+
+
+[stderr]

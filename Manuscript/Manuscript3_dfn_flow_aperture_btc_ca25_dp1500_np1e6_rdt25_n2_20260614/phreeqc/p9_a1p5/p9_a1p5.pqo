@@ -1,0 +1,3111 @@
+   Input file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614/phreeqc/p9_a1p5/p9_a1p5.pqi
+  Output file: /storage/simple/users/zhouw/work_reactive_transport_dfn/Output/Manuscript3_dfn_flow_aperture_btc_ca25_dp1500_np1e6_rdt25_n2_20260614/phreeqc/p9_a1p5/p9_a1p5.pqo
+Database file: /home/zhouw/local/phreeqc-3.8.6-17100/database/phreeqc.dat
+
+------------------
+Reading data base.
+------------------
+
+	SOLUTION_MASTER_SPECIES
+	SOLUTION_SPECIES
+	PHASES
+	GAS_BINARY_PARAMETERS
+	EXCHANGE_MASTER_SPECIES
+	EXCHANGE_SPECIES
+	SURFACE_MASTER_SPECIES
+	SURFACE_SPECIES
+	MEAN_GAMMAS
+	RATES
+	END
+------------------------------------
+Reading input data for simulation 1.
+------------------------------------
+
+	TITLE Song selected 10cm p9_a1p5: total-injection initial-A/V reference gypsum precipitation
+	SOLUTION 1 Supersaturated Ca-SO4 water
+	    temp    25.0
+	    units   mmol/kgw
+	    pH      7.0 charge
+	    Ca      2.500000000000e+01
+	    S(6)    2.500000000000e+01
+	    water  2.894416244418e+02
+	RATES
+	Gypsum
+	start
+	  10 omega = SR("Gypsum")
+	  20 IF omega <= 1 THEN SAVE 0 : END
+	  30 A = PARM(1)
+	  40 kp = PARM(2)
+	  50 n = PARM(3)
+	  60 rate = -kp * A * (omega - 1)^n
+	  80 SAVE rate * TIME
+	end
+	KINETICS 1
+	Gypsum
+	    m      0.0
+	    m0     0.0
+	    parms  4.200459902827e+04  1.000000000000e-07  2.000000000000e+00
+	    tol    1e-8
+	    steps  1 1 1 2 3 2 10 10 20 30 20 100 100 200 300 200 1000 1000 2000 3000 2000 10000 10000 20000 30000 20000 100000 100000 200000 300000 200000 1e+06 1e+06 2e+06 3e+06 2e+06
+	    cvode  true
+	INCREMENTAL_REACTIONS true
+	SELECTED_OUTPUT
+	    file                p9_a1p5.sel
+	    reset               false
+	    totals              Ca S(6)
+	    kinetics            Gypsum
+	    saturation_indices  Gypsum
+	USER_PUNCH
+	    headings Time_s pH SI_Gypsum SR_Gypsum V_Precip_cm3 DV_ref_m3
+	start
+	  10 PUNCH TOTAL_TIME
+	  20 PUNCH -LA("H+")
+	  30 PUNCH SI("Gypsum")
+	  40 PUNCH SR("Gypsum")
+	  50 v_precip = KIN("Gypsum") * 73.9
+	  60 PUNCH v_precip
+	  70 PUNCH -v_precip * 1e-6
+	end
+	END
+-----
+TITLE
+-----
+
+ Song selected 10cm p9_a1p5: total-injection initial-A/V reference gypsum precipitation
+
+-------------------------------------------
+Beginning of initial solution calculations.
+-------------------------------------------
+
+Initial solution 1.	Supersaturated Ca-SO4 water
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.500e-02   7.236e+00
+	S(6)              2.500e-02   7.236e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =   4.000    
+      Specific Conductance (µS/cm,  25°C)  = 3813
+                          Density (g/cm³)  =   1.00029
+                               Volume (L)  = 290.34303
+                        Viscosity (mPa s)  =   0.90212
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.509e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   5.687e-18
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.824e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =   5
+                                  Total H  = 3.213162e+04
+                                  Total O  = 1.609475e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.548e-07   1.228e-07    -6.810    -6.911    -0.101     -3.83
+   H+              9.770e-08   8.236e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.500e-02
+   Ca+2            1.627e-02   7.168e-03    -1.789    -2.145    -0.356    -17.55
+   CaSO4           8.728e-03   8.860e-03    -2.059    -2.053     0.007      7.50
+   CaOH+           1.791e-08   1.443e-08    -7.747    -7.841    -0.094     (0)  
+   CaHSO4+         5.952e-09   4.797e-09    -8.225    -8.319    -0.094     (0)  
+H(0)          9.462e-26
+   H2              4.731e-26   4.803e-26   -25.325   -25.319     0.007     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -41.750   -41.744     0.007     30.40
+S(6)          2.500e-02
+   SO4-2           1.627e-02   6.951e-03    -1.789    -2.158    -0.369     22.66
+   CaSO4           8.728e-03   8.860e-03    -2.059    -2.053     0.007      7.50
+   HSO4-           6.907e-08   5.566e-08    -7.161    -7.254    -0.094     40.48
+   CaHSO4+         5.952e-09   4.797e-09    -8.225    -8.319    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.30   -4.58  CaSO4:2H2O
+  H2(g)           -22.22    -25.32   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  O2(g)           -38.85    -41.74   -2.89  O2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+-----------------------------------------
+Beginning of batch-reaction calculations.
+-----------------------------------------
+
+Reaction step 1.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 1 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.413e-03   3.413e-03   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.499e-02   7.233e+00
+	S                 2.499e-02   7.233e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  10.419      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3811
+                          Density (g/cm³)  =   1.00029
+                               Volume (L)  = 290.34288
+                        Viscosity (mPa s)  =   0.90211
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.506e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   1.220e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.810e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =  83 (221 overall)
+                                  Total H  = 3.213161e+04
+                                  Total O  = 1.609473e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.548e-07   1.228e-07    -6.810    -6.911    -0.101     -3.83
+   H+              9.771e-08   8.237e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.499e-02
+   Ca+2            1.626e-02   7.166e-03    -1.789    -2.145    -0.356    -17.55
+   CaSO4           8.723e-03   8.855e-03    -2.059    -2.053     0.007      7.50
+   CaOH+           1.790e-08   1.443e-08    -7.747    -7.841    -0.094     (0)  
+   CaHSO4+         5.949e-09   4.794e-09    -8.226    -8.319    -0.094     (0)  
+H(0)          1.375e-38
+   H2              6.875e-39   6.979e-39   -38.163   -38.156     0.007     28.61
+O(0)          1.684e-16
+   O2              8.420e-17   8.547e-17   -16.075   -16.068     0.007     30.40
+S(-2)         0.000e+00
+   HS-             0.000e+00   0.000e+00  -115.515  -115.616    -0.101     20.81
+   H2S             0.000e+00   0.000e+00  -115.765  -115.759     0.007     36.27
+   S-2             0.000e+00   0.000e+00  -121.083  -121.450    -0.367     (0)  
+   (H2S)2          0.000e+00   0.000e+00  -232.802  -232.795     0.007     30.09
+S(6)          2.499e-02
+   SO4-2           1.626e-02   6.949e-03    -1.789    -2.158    -0.369     22.66
+   CaSO4           8.723e-03   8.855e-03    -2.059    -2.053     0.007      7.50
+   HSO4-           6.905e-08   5.565e-08    -7.161    -7.255    -0.094     40.48
+   CaHSO4+         5.949e-09   4.794e-09    -8.226    -8.319    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.30   -4.58  CaSO4:2H2O
+  H2(g)           -35.06    -38.16   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)         -114.76   -122.70   -7.94  H2S
+  O2(g)           -13.18    -16.07   -2.89  O2
+  Sulfur          -85.63    -80.75    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 2.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 2 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.405e-03   6.818e-03   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.498e-02   7.229e+00
+	S                 2.498e-02   7.229e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  -1.581      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3810
+                          Density (g/cm³)  =   1.00029
+                               Volume (L)  = 290.34273
+                        Viscosity (mPa s)  =   0.90211
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.503e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   1.602e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.805e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  = 172 (464 overall)
+                                  Total H  = 3.213159e+04
+                                  Total O  = 1.609471e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.548e-07   1.228e-07    -6.810    -6.911    -0.101     -3.83
+   H+              9.771e-08   8.237e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.498e-02
+   Ca+2            1.626e-02   7.164e-03    -1.789    -2.145    -0.356    -17.55
+   CaSO4           8.718e-03   8.850e-03    -2.060    -2.053     0.007      7.50
+   CaOH+           1.789e-08   1.442e-08    -7.747    -7.841    -0.094     (0)  
+   CaHSO4+         5.945e-09   4.792e-09    -8.226    -8.320    -0.094     (0)  
+H(0)          1.376e-14
+   H2              6.878e-15   6.982e-15   -14.163   -14.156     0.007     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -64.075   -64.069     0.007     30.40
+S(-2)         4.778e-20
+   HS-             3.057e-20   2.425e-20   -19.515   -19.615    -0.101     20.81
+   H2S             1.721e-20   1.747e-20   -19.764   -19.758     0.007     36.27
+   S-2             8.272e-26   3.556e-26   -25.082   -25.449    -0.367     (0)  
+   (H2S)2          0.000e+00   0.000e+00   -40.800   -40.794     0.007     30.09
+S(6)          2.498e-02
+   SO4-2           1.626e-02   6.947e-03    -1.789    -2.158    -0.369     22.66
+   CaSO4           8.718e-03   8.850e-03    -2.060    -2.053     0.007      7.50
+   HSO4-           6.903e-08   5.564e-08    -7.161    -7.255    -0.094     40.48
+   CaHSO4+         5.945e-09   4.792e-09    -8.226    -8.320    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.30   -4.58  CaSO4:2H2O
+  H2(g)           -11.05    -14.16   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -18.76    -26.70   -7.94  H2S
+  O2(g)           -61.18    -64.07   -2.89  O2
+  Sulfur          -13.63     -8.75    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 3.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1 seconds  (Incremented time: 3 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.396e-03   1.021e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.496e-02   7.226e+00
+	S                 2.496e-02   7.226e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  -1.658      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3808
+                          Density (g/cm³)  =   1.00028
+                               Volume (L)  = 290.34258
+                        Viscosity (mPa s)  =   0.90210
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.501e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   2.512e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.790e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =  16 (44 overall)
+                                  Total H  = 3.213158e+04
+                                  Total O  = 1.609469e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.548e-07   1.228e-07    -6.810    -6.911    -0.101     -3.83
+   H+              9.771e-08   8.238e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.496e-02
+   Ca+2            1.625e-02   7.161e-03    -1.789    -2.145    -0.356    -17.55
+   CaSO4           8.713e-03   8.844e-03    -2.060    -2.053     0.007      7.50
+   CaOH+           1.789e-08   1.442e-08    -7.747    -7.841    -0.094     (0)  
+   CaHSO4+         5.942e-09   4.789e-09    -8.226    -8.320    -0.094     (0)  
+H(0)          1.956e-14
+   H2              9.779e-15   9.927e-15   -14.010   -14.003     0.007     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -64.381   -64.374     0.007     30.40
+S(-2)         1.952e-19
+   HS-             1.249e-19   9.907e-20   -18.903   -19.004    -0.101     20.81
+   H2S             7.030e-20   7.136e-20   -19.153   -19.147     0.007     36.27
+   S-2             3.379e-25   1.453e-25   -24.471   -24.838    -0.367     (0)  
+   (H2S)2          2.643e-40   2.683e-40   -39.578   -39.571     0.007     30.09
+S(6)          2.496e-02
+   SO4-2           1.625e-02   6.945e-03    -1.789    -2.158    -0.369     22.65
+   CaSO4           8.713e-03   8.844e-03    -2.060    -2.053     0.007      7.50
+   HSO4-           6.901e-08   5.562e-08    -7.161    -7.255    -0.094     40.48
+   CaHSO4+         5.942e-09   4.789e-09    -8.226    -8.320    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.30   -4.58  CaSO4:2H2O
+  H2(g)           -10.90    -14.00   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -18.15    -26.09   -7.94  H2S
+  O2(g)           -61.48    -64.37   -2.89  O2
+  Sulfur          -13.18     -8.29    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 4.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2 seconds  (Incremented time: 5 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.768e-03   1.698e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.494e-02   7.219e+00
+	S                 2.494e-02   7.219e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  -1.608      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3805
+                          Density (g/cm³)  =   1.00028
+                               Volume (L)  = 290.34228
+                        Viscosity (mPa s)  =   0.90210
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.495e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   2.503e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.678e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =  21 (53 overall)
+                                  Total H  = 3.213155e+04
+                                  Total O  = 1.609465e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.548e-07   1.228e-07    -6.810    -6.911    -0.101     -3.83
+   H+              9.772e-08   8.238e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.494e-02
+   Ca+2            1.624e-02   7.157e-03    -1.789    -2.145    -0.356    -17.55
+   CaSO4           8.703e-03   8.834e-03    -2.060    -2.054     0.006      7.50
+   CaOH+           1.787e-08   1.441e-08    -7.748    -7.841    -0.094     (0)  
+   CaHSO4+         5.935e-09   4.784e-09    -8.227    -8.320    -0.094     (0)  
+H(0)          1.555e-14
+   H2              7.773e-15   7.890e-15   -14.109   -14.103     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -64.181   -64.175     0.006     30.40
+S(-2)         7.784e-20
+   HS-             4.980e-20   3.951e-20   -19.303   -19.403    -0.101     20.81
+   H2S             2.804e-20   2.846e-20   -19.552   -19.546     0.006     36.27
+   S-2             1.347e-25   5.793e-26   -24.871   -25.237    -0.367     (0)  
+   (H2S)2          0.000e+00   0.000e+00   -40.376   -40.370     0.006     30.09
+S(6)          2.494e-02
+   SO4-2           1.624e-02   6.941e-03    -1.789    -2.159    -0.369     22.65
+   CaSO4           8.703e-03   8.834e-03    -2.060    -2.054     0.006      7.50
+   HSO4-           6.897e-08   5.560e-08    -7.161    -7.255    -0.094     40.48
+   CaHSO4+         5.935e-09   4.784e-09    -8.227    -8.320    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.30   -4.58  CaSO4:2H2O
+  H2(g)           -11.00    -14.10   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -18.55    -26.49   -7.94  H2S
+  O2(g)           -61.28    -64.17   -2.89  O2
+  Sulfur          -13.47     -8.59    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 5.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3 seconds  (Incremented time: 8 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.009e-02   2.707e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.491e-02   7.209e+00
+	S                 2.491e-02   7.209e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  -1.564      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3801
+                          Density (g/cm³)  =   1.00028
+                               Volume (L)  = 290.34183
+                        Viscosity (mPa s)  =   0.90208
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.487e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   3.104e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.304e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =  29 (69 overall)
+                                  Total H  = 3.213151e+04
+                                  Total O  = 1.609459e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.547e-07   1.228e-07    -6.810    -6.911    -0.100     -3.83
+   H+              9.772e-08   8.239e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.491e-02
+   Ca+2            1.622e-02   7.151e-03    -1.790    -2.146    -0.356    -17.55
+   CaSO4           8.688e-03   8.819e-03    -2.061    -2.055     0.006      7.50
+   CaOH+           1.786e-08   1.439e-08    -7.748    -7.842    -0.094     (0)  
+   CaHSO4+         5.925e-09   4.776e-09    -8.227    -8.321    -0.094     (0)  
+H(0)          1.274e-14
+   H2              6.372e-15   6.468e-15   -14.196   -14.189     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -64.009   -64.002     0.006     30.40
+S(-2)         3.512e-20
+   HS-             2.247e-20   1.783e-20   -19.648   -19.749    -0.100     20.81
+   H2S             1.265e-20   1.284e-20   -19.898   -19.891     0.006     36.27
+   S-2             6.076e-26   2.614e-26   -25.216   -25.583    -0.366     (0)  
+   (H2S)2          0.000e+00   0.000e+00   -41.067   -41.061     0.006     30.09
+S(6)          2.491e-02
+   SO4-2           1.622e-02   6.935e-03    -1.790    -2.159    -0.369     22.65
+   CaSO4           8.688e-03   8.819e-03    -2.061    -2.055     0.006      7.50
+   HSO4-           6.892e-08   5.556e-08    -7.162    -7.255    -0.094     40.48
+   CaHSO4+         5.925e-09   4.776e-09    -8.227    -8.321    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.30   -4.28  CaSO4
+  Gypsum            0.28     -4.31   -4.58  CaSO4:2H2O
+  H2(g)           -11.09    -14.19   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -18.90    -26.83   -7.94  H2S
+  O2(g)           -61.11    -64.00   -2.89  O2
+  Sulfur          -13.73     -8.85    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 6.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2 seconds  (Incremented time: 10 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.685e-03   3.376e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.488e-02   7.202e+00
+	S                 2.488e-02   7.202e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  -0.735      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3798
+                          Density (g/cm³)  =   1.00027
+                               Volume (L)  = 290.34153
+                        Viscosity (mPa s)  =   0.90208
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.482e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   3.588e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =   1.196e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =   0.00
+                               Iterations  =  21 (53 overall)
+                                  Total H  = 3.213148e+04
+                                  Total O  = 1.609455e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.547e-07   1.227e-07    -6.811    -6.911    -0.100     -3.83
+   H+              9.773e-08   8.240e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.488e-02
+   Ca+2            1.621e-02   7.147e-03    -1.790    -2.146    -0.356    -17.55
+   CaSO4           8.678e-03   8.809e-03    -2.062    -2.055     0.006      7.50
+   CaOH+           1.784e-08   1.438e-08    -7.749    -7.842    -0.094     (0)  
+   CaHSO4+         5.918e-09   4.771e-09    -8.228    -8.321    -0.094     (0)  
+H(0)          2.792e-16
+   H2              1.396e-16   1.417e-16   -15.855   -15.849     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -60.690   -60.683     0.006     30.40
+S(-2)         8.085e-27
+   HS-             5.172e-27   4.104e-27   -26.286   -26.387    -0.100     20.81
+   H2S             2.913e-27   2.957e-27   -26.536   -26.529     0.006     36.27
+   S-2             1.398e-32   6.015e-33   -31.854   -32.221    -0.366     (0)  
+   (H2S)2          0.000e+00   0.000e+00   -54.343   -54.337     0.006     30.09
+S(6)          2.488e-02
+   SO4-2           1.621e-02   6.931e-03    -1.790    -2.159    -0.369     22.64
+   CaSO4           8.678e-03   8.809e-03    -2.062    -2.055     0.006      7.50
+   HSO4-           6.888e-08   5.553e-08    -7.162    -7.255    -0.094     40.48
+   CaHSO4+         5.918e-09   4.771e-09    -8.228    -8.321    -0.094     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.31   -4.28  CaSO4
+  Gypsum            0.28     -4.31   -4.58  CaSO4:2H2O
+  H2(g)           -12.75    -15.85   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -25.53    -33.47   -7.94  H2S
+  O2(g)           -57.79    -60.68   -2.89  O2
+  Sulfur          -18.71    -13.83    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 7.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10 seconds  (Incremented time: 20 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.294e-02   6.670e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.477e-02   7.169e+00
+	S                 2.477e-02   7.169e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  10.821      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3783
+                          Density (g/cm³)  =   1.00026
+                               Volume (L)  = 290.34006
+                        Viscosity (mPa s)  =   0.90204
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.456e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   1.905e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.739e-10
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 297 (743 overall)
+                                  Total H  = 3.213135e+04
+                                  Total O  = 1.609435e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.546e-07   1.227e-07    -6.811    -6.911    -0.100     -3.83
+   H+              9.775e-08   8.244e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.477e-02
+   Ca+2            1.614e-02   7.126e-03    -1.792    -2.147    -0.355    -17.56
+   CaSO4           8.629e-03   8.758e-03    -2.064    -2.058     0.006      7.50
+   CaOH+           1.778e-08   1.434e-08    -7.750    -7.844    -0.093     (0)  
+   CaHSO4+         5.886e-09   4.746e-09    -8.230    -8.324    -0.093     (0)  
+H(0)          2.165e-39
+   H2              1.082e-39   1.099e-39   -38.966   -38.959     0.006     28.61
+O(0)          6.798e-15
+   O2              3.399e-15   3.450e-15   -14.469   -14.462     0.006     30.40
+S(-2)         0.000e+00
+   HS-             0.000e+00   0.000e+00  -118.730  -118.830    -0.100     20.81
+   H2S             0.000e+00   0.000e+00  -118.978  -118.972     0.006     36.27
+   S-2             0.000e+00   0.000e+00  -124.298  -124.664    -0.366     (0)  
+   (H2S)2          0.000e+00   0.000e+00  -239.229  -239.222     0.006     30.09
+S(6)          2.477e-02
+   SO4-2           1.614e-02   6.912e-03    -1.792    -2.160    -0.368     22.63
+   CaSO4           8.629e-03   8.758e-03    -2.064    -2.058     0.006      7.50
+   HSO4-           6.870e-08   5.540e-08    -7.163    -7.256    -0.093     40.48
+   CaHSO4+         5.886e-09   4.746e-09    -8.230    -8.324    -0.093     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.31   -4.28  CaSO4
+  Gypsum            0.27     -4.31   -4.58  CaSO4:2H2O
+  H2(g)           -35.86    -38.96   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)         -117.98   -125.91   -7.94  H2S
+  O2(g)           -11.57    -14.46   -2.89  O2
+  Sulfur          -88.04    -83.16    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 8.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10 seconds  (Incremented time: 30 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.216e-02   9.885e-02   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.466e-02   7.137e+00
+	S                 2.466e-02   7.137e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.084      Charge balance
+                                       pe  =  10.664      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3769
+                          Density (g/cm³)  =   1.00024
+                               Volume (L)  = 290.33863
+                        Viscosity (mPa s)  =   0.90200
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.431e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =   1.348e-17
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.895e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  45 (113 overall)
+                                  Total H  = 3.213122e+04
+                                  Total O  = 1.609416e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.544e-07   1.226e-07    -6.811    -6.911    -0.100     -3.83
+   H+              9.778e-08   8.248e-08    -7.010    -7.084    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.466e-02
+   Ca+2            1.608e-02   7.105e-03    -1.794    -2.148    -0.355    -17.56
+   CaSO4           8.582e-03   8.710e-03    -2.066    -2.060     0.006      7.50
+   CaOH+           1.771e-08   1.429e-08    -7.752    -7.845    -0.093     (0)  
+   CaHSO4+         5.854e-09   4.722e-09    -8.233    -8.326    -0.093     (0)  
+H(0)          4.459e-39
+   H2              2.230e-39   2.263e-39   -38.652   -38.645     0.006     28.61
+O(0)          1.602e-15
+   O2              8.010e-16   8.130e-16   -15.096   -15.090     0.006     30.40
+S(-2)         0.000e+00
+   HS-             0.000e+00   0.000e+00  -117.475  -117.575    -0.100     20.81
+   H2S             0.000e+00   0.000e+00  -117.724  -117.717     0.006     36.27
+   S-2             0.000e+00   0.000e+00  -123.045  -123.410    -0.365     (0)  
+   (H2S)2          0.000e+00   0.000e+00  -236.720  -236.713     0.006     30.09
+S(6)          2.466e-02
+   SO4-2           1.608e-02   6.893e-03    -1.794    -2.162    -0.368     22.61
+   CaSO4           8.582e-03   8.710e-03    -2.066    -2.060     0.006      7.50
+   HSO4-           6.852e-08   5.527e-08    -7.164    -7.257    -0.093     40.48
+   CaHSO4+         5.854e-09   4.722e-09    -8.233    -8.326    -0.093     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.03     -4.31   -4.28  CaSO4
+  Gypsum            0.27     -4.31   -4.58  CaSO4:2H2O
+  H2(g)           -35.54    -38.65   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)         -116.72   -124.66   -7.94  H2S
+  O2(g)           -12.20    -15.09   -2.89  O2
+  Sulfur          -87.10    -82.22    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 9.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20 seconds  (Incremented time: 50 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.207e-02   1.609e-01   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.444e-02   7.075e+00
+	S                 2.444e-02   7.075e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.083      Charge balance
+                                       pe  =  -2.250      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3741
+                          Density (g/cm³)  =   1.00022
+                               Volume (L)  = 290.33586
+                        Viscosity (mPa s)  =   0.90193
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.382e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -3.453e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.985e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 344 (861 overall)
+                                  Total H  = 3.213098e+04
+                                  Total O  = 1.609379e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.542e-07   1.225e-07    -6.812    -6.912    -0.100     -3.83
+   H+              9.783e-08   8.255e-08    -7.010    -7.083    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.444e-02
+   Ca+2            1.595e-02   7.066e-03    -1.797    -2.151    -0.354    -17.56
+   CaSO4           8.490e-03   8.615e-03    -2.071    -2.065     0.006      7.50
+   CaOH+           1.759e-08   1.420e-08    -7.755    -7.848    -0.093     (0)  
+   CaHSO4+         5.792e-09   4.675e-09    -8.237    -8.330    -0.093     (0)  
+H(0)          3.009e-13
+   H2              1.505e-13   1.527e-13   -12.823   -12.816     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.755   -66.748     0.006     30.40
+S(-2)         1.080e-14
+   HS-             6.903e-15   5.485e-15   -14.161   -14.261    -0.100     20.81
+   H2S             3.901e-15   3.959e-15   -14.409   -14.402     0.006     36.27
+   S-2             1.857e-20   8.026e-21   -19.731   -20.096    -0.364     (0)  
+   (H2S)2          8.137e-31   8.258e-31   -30.090   -30.083     0.006     30.09
+S(6)          2.444e-02
+   SO4-2           1.595e-02   6.856e-03    -1.797    -2.164    -0.367     22.58
+   CaSO4           8.490e-03   8.615e-03    -2.071    -2.065     0.006      7.50
+   HSO4-           6.818e-08   5.503e-08    -7.166    -7.259    -0.093     40.48
+   CaHSO4+         5.792e-09   4.675e-09    -8.237    -8.330    -0.093     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.04     -4.31   -4.28  CaSO4
+  Gypsum            0.27     -4.32   -4.58  CaSO4:2H2O
+  H2(g)            -9.72    -12.82   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.41    -21.34   -7.94  H2S
+  O2(g)           -63.86    -66.75   -2.89  O2
+  Sulfur           -9.62     -4.74    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 10.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 30 seconds  (Incremented time: 80 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            8.788e-02   2.488e-01   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.414e-02   6.987e+00
+	S                 2.414e-02   6.987e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.083      Charge balance
+                                       pe  =  -2.254      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3702
+                          Density (g/cm³)  =   1.00018
+                               Volume (L)  = 290.33195
+                        Viscosity (mPa s)  =   0.90183
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.313e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -3.303e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.985e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  65 (165 overall)
+                                  Total H  = 3.213062e+04
+                                  Total O  = 1.609326e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.539e-07   1.224e-07    -6.813    -6.912    -0.099     -3.83
+   H+              9.789e-08   8.265e-08    -7.009    -7.083    -0.074      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.414e-02
+   Ca+2            1.578e-02   7.010e-03    -1.802    -2.154    -0.352    -17.56
+   CaSO4           8.360e-03   8.482e-03    -2.078    -2.071     0.006      7.50
+   CaOH+           1.742e-08   1.407e-08    -7.759    -7.852    -0.093     (0)  
+   CaHSO4+         5.705e-09   4.608e-09    -8.244    -8.337    -0.093     (0)  
+H(0)          3.066e-13
+   H2              1.533e-13   1.555e-13   -12.814   -12.808     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.771   -66.764     0.006     30.40
+S(-2)         1.156e-14
+   HS-             7.380e-15   5.870e-15   -14.132   -14.231    -0.099     20.81
+   H2S             4.180e-15   4.242e-15   -14.379   -14.372     0.006     36.27
+   S-2             1.978e-20   8.578e-21   -19.704   -20.067    -0.363     (0)  
+   (H2S)2          9.344e-31   9.480e-31   -30.029   -30.023     0.006     30.09
+S(6)          2.414e-02
+   SO4-2           1.578e-02   6.804e-03    -1.802    -2.167    -0.365     22.54
+   CaSO4           8.360e-03   8.482e-03    -2.078    -2.071     0.006      7.50
+   HSO4-           6.769e-08   5.467e-08    -7.169    -7.262    -0.093     40.48
+   CaHSO4+         5.705e-09   4.608e-09    -8.244    -8.337    -0.093     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.04     -4.32   -4.28  CaSO4
+  Gypsum            0.26     -4.32   -4.58  CaSO4:2H2O
+  H2(g)            -9.71    -12.81   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.38    -21.31   -7.94  H2S
+  O2(g)           -63.87    -66.76   -2.89  O2
+  Sulfur           -9.60     -4.71    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 11.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20 seconds  (Incremented time: 100 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            5.538e-02   3.042e-01   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.395e-02   6.932e+00
+	S                 2.395e-02   6.932e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.082      Charge balance
+                                       pe  =  -2.263      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3677
+                          Density (g/cm³)  =   1.00015
+                               Volume (L)  = 290.32949
+                        Viscosity (mPa s)  =   0.90176
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.269e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.866e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.444e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  55 (135 overall)
+                                  Total H  = 3.213040e+04
+                                  Total O  = 1.609293e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.537e-07   1.223e-07    -6.813    -6.913    -0.099     -3.83
+   H+              9.793e-08   8.271e-08    -7.009    -7.082    -0.073      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.395e-02
+   Ca+2            1.567e-02   6.975e-03    -1.805    -2.156    -0.352    -17.56
+   CaSO4           8.278e-03   8.398e-03    -2.082    -2.076     0.006      7.50
+   CaOH+           1.731e-08   1.399e-08    -7.762    -7.854    -0.093     (0)  
+   CaHSO4+         5.650e-09   4.566e-09    -8.248    -8.340    -0.093     (0)  
+H(0)          3.205e-13
+   H2              1.603e-13   1.626e-13   -12.795   -12.789     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.809   -66.803     0.006     30.40
+S(-2)         1.375e-14
+   HS-             8.772e-15   6.981e-15   -14.057   -14.156    -0.099     20.81
+   H2S             4.976e-15   5.048e-15   -14.303   -14.297     0.006     36.27
+   S-2             2.346e-20   1.019e-20   -19.630   -19.992    -0.362     (0)  
+   (H2S)2          1.324e-30   1.343e-30   -29.878   -29.872     0.006     30.09
+S(6)          2.395e-02
+   SO4-2           1.567e-02   6.771e-03    -1.805    -2.169    -0.364     22.52
+   CaSO4           8.278e-03   8.398e-03    -2.082    -2.076     0.006      7.50
+   HSO4-           6.738e-08   5.445e-08    -7.171    -7.264    -0.093     40.48
+   CaHSO4+         5.650e-09   4.566e-09    -8.248    -8.340    -0.093     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.05     -4.33   -4.28  CaSO4
+  Gypsum            0.26     -4.33   -4.58  CaSO4:2H2O
+  H2(g)            -9.69    -12.79   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.30    -21.24   -7.94  H2S
+  O2(g)           -63.91    -66.80   -2.89  O2
+  Sulfur           -9.54     -4.66    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 12.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100 seconds  (Incremented time: 200 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.442e-01   5.483e-01   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.311e-02   6.688e+00
+	S                 2.311e-02   6.688e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.081      Charge balance
+                                       pe  =  -2.261      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3568
+                          Density (g/cm³)  =   1.00005
+                               Volume (L)  = 290.31865
+                        Viscosity (mPa s)  =   0.90148
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   6.075e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.964e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.405e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  97 (243 overall)
+                                  Total H  = 3.212943e+04
+                                  Total O  = 1.609146e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.527e-07   1.219e-07    -6.816    -6.914    -0.098     -3.84
+   H+              9.812e-08   8.300e-08    -7.008    -7.081    -0.073      0.00
+   H2O             5.551e+01   9.993e-01     1.744    -0.000     0.000     18.07
+Ca            2.311e-02
+   Ca+2            1.519e-02   6.817e-03    -1.818    -2.166    -0.348    -17.57
+   CaSO4           7.919e-03   8.030e-03    -2.101    -2.095     0.006      7.50
+   CaOH+           1.682e-08   1.362e-08    -7.774    -7.866    -0.092     (0)  
+   CaHSO4+         5.409e-09   4.381e-09    -8.267    -8.358    -0.092     (0)  
+H(0)          3.193e-13
+   H2              1.596e-13   1.619e-13   -12.797   -12.791     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.805   -66.799     0.006     30.40
+S(-2)         1.325e-14
+   HS-             8.434e-15   6.731e-15   -14.074   -14.172    -0.098     20.81
+   H2S             4.817e-15   4.885e-15   -14.317   -14.311     0.006     36.27
+   S-2             2.234e-20   9.796e-21   -19.651   -20.009    -0.358     (0)  
+   (H2S)2          1.240e-30   1.257e-30   -29.907   -29.901     0.006     30.09
+S(6)          2.311e-02
+   SO4-2           1.519e-02   6.624e-03    -1.818    -2.179    -0.360     22.40
+   CaSO4           7.919e-03   8.030e-03    -2.101    -2.095     0.006      7.50
+   HSO4-           6.600e-08   5.345e-08    -7.180    -7.272    -0.092     40.47
+   CaHSO4+         5.409e-09   4.381e-09    -8.267    -8.358    -0.092     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.07     -4.35   -4.28  CaSO4
+  Gypsum            0.24     -4.35   -4.58  CaSO4:2H2O
+  H2(g)            -9.69    -12.79   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.32    -21.25   -7.94  H2S
+  O2(g)           -63.91    -66.80   -2.89  O2
+  Sulfur           -9.55     -4.67    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 13.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100 seconds  (Incremented time: 300 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.006e-01   7.489e-01   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.241e-02   6.487e+00
+	S                 2.241e-02   6.487e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.080      Charge balance
+                                       pe  =  -2.257      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3478
+                          Density (g/cm³)  =   0.99996
+                               Volume (L)  = 290.30976
+                        Viscosity (mPa s)  =   0.90124
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   5.916e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -3.105e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.389e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  93 (237 overall)
+                                  Total H  = 3.212862e+04
+                                  Total O  = 1.609026e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.519e-07   1.215e-07    -6.818    -6.915    -0.097     -3.84
+   H+              9.828e-08   8.324e-08    -7.008    -7.080    -0.072      0.00
+   H2O             5.551e+01   9.994e-01     1.744    -0.000     0.000     18.07
+Ca            2.241e-02
+   Ca+2            1.479e-02   6.686e-03    -1.830    -2.175    -0.345    -17.58
+   CaSO4           7.625e-03   7.730e-03    -2.118    -2.112     0.006      7.50
+   CaOH+           1.642e-08   1.332e-08    -7.785    -7.875    -0.091     (0)  
+   CaHSO4+         5.212e-09   4.229e-09    -8.283    -8.374    -0.091     (0)  
+H(0)          3.164e-13
+   H2              1.582e-13   1.603e-13   -12.801   -12.795     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.797   -66.791     0.006     30.40
+S(-2)         1.255e-14
+   HS-             7.973e-15   6.378e-15   -14.098   -14.195    -0.097     20.80
+   H2S             4.579e-15   4.642e-15   -14.339   -14.333     0.006     36.27
+   S-2             2.094e-20   9.255e-21   -19.679   -20.034    -0.355     (0)  
+   (H2S)2          1.120e-30   1.135e-30   -29.951   -29.945     0.006     30.09
+S(6)          2.241e-02
+   SO4-2           1.479e-02   6.502e-03    -1.830    -2.187    -0.357     22.31
+   CaSO4           7.625e-03   7.730e-03    -2.118    -2.112     0.006      7.50
+   HSO4-           6.484e-08   5.261e-08    -7.188    -7.279    -0.091     40.47
+   CaHSO4+         5.212e-09   4.229e-09    -8.283    -8.374    -0.091     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.08     -4.36   -4.28  CaSO4
+  Gypsum            0.22     -4.36   -4.58  CaSO4:2H2O
+  H2(g)            -9.69    -12.79   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.34    -21.28   -7.94  H2S
+  O2(g)           -63.90    -66.79   -2.89  O2
+  Sulfur           -9.57     -4.69    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 14.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200 seconds  (Incremented time: 500 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.105e-01   1.059e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.134e-02   6.177e+00
+	S                 2.134e-02   6.177e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.078      Charge balance
+                                       pe  =  -2.262      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3337
+                          Density (g/cm³)  =   0.99982
+                               Volume (L)  = 290.29603
+                        Viscosity (mPa s)  =   0.90087
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   5.667e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.822e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.242e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 128 (322 overall)
+                                  Total H  = 3.212738e+04
+                                  Total O  = 1.608840e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.507e-07   1.210e-07    -6.822    -6.917    -0.095     -3.85
+   H+              9.853e-08   8.362e-08    -7.006    -7.078    -0.071      0.00
+   H2O             5.551e+01   9.994e-01     1.744    -0.000     0.000     18.07
+Ca            2.134e-02
+   Ca+2            1.417e-02   6.479e-03    -1.849    -2.188    -0.340    -17.59
+   CaSO4           7.174e-03   7.268e-03    -2.144    -2.139     0.006      7.50
+   CaOH+           1.579e-08   1.285e-08    -7.802    -7.891    -0.089     (0)  
+   CaHSO4+         4.908e-09   3.995e-09    -8.309    -8.398    -0.089     (0)  
+H(0)          3.273e-13
+   H2              1.636e-13   1.658e-13   -12.786   -12.780     0.006     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.825   -66.820     0.006     30.40
+S(-2)         1.397e-14
+   HS-             8.846e-15   7.103e-15   -14.053   -14.149    -0.095     20.80
+   H2S             5.126e-15   5.193e-15   -14.290   -14.285     0.006     36.27
+   S-2             2.292e-20   1.026e-20   -19.640   -19.989    -0.349     (0)  
+   (H2S)2          1.403e-30   1.421e-30   -29.853   -29.847     0.006     30.09
+S(6)          2.134e-02
+   SO4-2           1.417e-02   6.308e-03    -1.849    -2.200    -0.351     22.15
+   CaSO4           7.174e-03   7.268e-03    -2.144    -2.139     0.006      7.50
+   HSO4-           6.301e-08   5.129e-08    -7.201    -7.290    -0.089     40.47
+   CaHSO4+         4.908e-09   3.995e-09    -8.309    -8.398    -0.089     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.11     -4.39   -4.28  CaSO4
+  Gypsum            0.19     -4.39   -4.58  CaSO4:2H2O
+  H2(g)            -9.68    -12.78   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.29    -21.23   -7.94  H2S
+  O2(g)           -63.93    -66.82   -2.89  O2
+  Sulfur           -9.54     -4.65    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 15.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 300 seconds  (Incremented time: 800 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.237e-01   1.383e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.022e-02   5.853e+00
+	S                 2.022e-02   5.853e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.076      Charge balance
+                                       pe  =  -2.257      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3189
+                          Density (g/cm³)  =   0.99968
+                               Volume (L)  = 290.28177
+                        Viscosity (mPa s)  =   0.90047
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   5.407e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -3.041e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.037e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 144 (362 overall)
+                                  Total H  = 3.212609e+04
+                                  Total O  = 1.608645e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.493e-07   1.204e-07    -6.826    -6.919    -0.094     -3.86
+   H+              9.880e-08   8.404e-08    -7.005    -7.076    -0.070      0.00
+   H2O             5.551e+01   9.994e-01     1.744    -0.000     0.000     18.07
+Ca            2.022e-02
+   Ca+2            1.352e-02   6.259e-03    -1.869    -2.203    -0.334    -17.60
+   CaSO4           6.708e-03   6.792e-03    -2.173    -2.168     0.005      7.50
+   CaOH+           1.513e-08   1.235e-08    -7.820    -7.908    -0.088     (0)  
+   CaHSO4+         4.594e-09   3.752e-09    -8.338    -8.426    -0.088     (0)  
+H(0)          3.232e-13
+   H2              1.616e-13   1.636e-13   -12.792   -12.786     0.005     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.814   -66.808     0.005     30.40
+S(-2)         1.288e-14
+   HS-             8.126e-15   6.551e-15   -14.090   -14.184    -0.094     20.79
+   H2S             4.754e-15   4.813e-15   -14.323   -14.318     0.005     36.27
+   S-2             2.075e-20   9.415e-21   -19.683   -20.026    -0.343     (0)  
+   (H2S)2          1.206e-30   1.221e-30   -29.919   -29.913     0.005     30.09
+S(6)          2.022e-02
+   SO4-2           1.352e-02   6.102e-03    -1.869    -2.215    -0.345     21.99
+   CaSO4           6.708e-03   6.792e-03    -2.173    -2.168     0.005      7.50
+   HSO4-           6.104e-08   4.985e-08    -7.214    -7.302    -0.088     40.46
+   CaHSO4+         4.594e-09   3.752e-09    -8.338    -8.426    -0.088     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.14     -4.42   -4.28  CaSO4
+  Gypsum            0.16     -4.42   -4.58  CaSO4:2H2O
+  H2(g)            -9.69    -12.79   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.32    -21.26   -7.94  H2S
+  O2(g)           -63.92    -66.81   -2.89  O2
+  Sulfur           -9.56     -4.68    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 16.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200 seconds  (Incremented time: 1000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.575e-01   1.541e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.968e-02   5.695e+00
+	S                 1.968e-02   5.695e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.074      Charge balance
+                                       pe  =  -2.254      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 3117
+                          Density (g/cm³)  =   0.99961
+                               Volume (L)  = 290.27484
+                        Viscosity (mPa s)  =   0.90028
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   5.279e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -3.188e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -8.030e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 117 (283 overall)
+                                  Total H  = 3.212546e+04
+                                  Total O  = 1.608551e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.486e-07   1.201e-07    -6.828    -6.921    -0.093     -3.86
+   H+              9.893e-08   8.425e-08    -7.005    -7.074    -0.070      0.00
+   H2O             5.551e+01   9.994e-01     1.744    -0.000     0.000     18.07
+Ca            1.968e-02
+   Ca+2            1.320e-02   6.151e-03    -1.879    -2.211    -0.332    -17.61
+   CaSO4           6.482e-03   6.562e-03    -2.188    -2.183     0.005      7.50
+   CaOH+           1.480e-08   1.211e-08    -7.830    -7.917    -0.087     (0)  
+   CaHSO4+         4.442e-09   3.634e-09    -8.352    -8.440    -0.087     (0)  
+H(0)          3.198e-13
+   H2              1.599e-13   1.618e-13   -12.796   -12.791     0.005     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.804   -66.799     0.005     30.40
+S(-2)         1.215e-14
+   HS-             7.650e-15   6.179e-15   -14.116   -14.209    -0.093     20.79
+   H2S             4.497e-15   4.552e-15   -14.347   -14.342     0.005     36.27
+   S-2             1.940e-20   8.859e-21   -19.712   -20.053    -0.340     (0)  
+   (H2S)2          1.079e-30   1.092e-30   -29.967   -29.962     0.005     30.09
+S(6)          1.968e-02
+   SO4-2           1.320e-02   5.999e-03    -1.879    -2.222    -0.342     21.90
+   CaSO4           6.482e-03   6.562e-03    -2.188    -2.183     0.005      7.50
+   HSO4-           6.007e-08   4.914e-08    -7.221    -7.309    -0.087     40.46
+   CaHSO4+         4.442e-09   3.634e-09    -8.352    -8.440    -0.087     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.16     -4.43   -4.28  CaSO4
+  Gypsum            0.15     -4.43   -4.58  CaSO4:2H2O
+  H2(g)            -9.69    -12.79   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.35    -21.28   -7.94  H2S
+  O2(g)           -63.91    -66.80   -2.89  O2
+  Sulfur           -9.58     -4.70    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 17.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1000 seconds  (Incremented time: 2000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            4.581e-01   1.999e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.810e-02   5.237e+00
+	S                 1.810e-02   5.237e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.071      Charge balance
+                                       pe  =  -2.261      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2904
+                          Density (g/cm³)  =   0.99941
+                               Volume (L)  = 290.25477
+                        Viscosity (mPa s)  =   0.89970
+                        Activity of water  =   0.999
+                 Ionic strength (mol/kgw)  =   4.906e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.788e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.748e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 192 (490 overall)
+                                  Total H  = 3.212362e+04
+                                  Total O  = 1.608276e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.466e-07   1.192e-07    -6.834    -6.924    -0.090     -3.88
+   H+              9.933e-08   8.488e-08    -7.003    -7.071    -0.068      0.00
+   H2O             5.551e+01   9.995e-01     1.744    -0.000     0.000     18.07
+Ca            1.810e-02
+   Ca+2            1.227e-02   5.827e-03    -1.911    -2.235    -0.323    -17.62
+   CaSO4           5.833e-03   5.900e-03    -2.234    -2.229     0.005      7.50
+   CaOH+           1.385e-08   1.139e-08    -7.859    -7.944    -0.085     (0)  
+   CaHSO4+         4.003e-09   3.292e-09    -8.398    -8.483    -0.085     (0)  
+H(0)          3.363e-13
+   H2              1.681e-13   1.700e-13   -12.774   -12.769     0.005     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.846   -66.842     0.005     30.40
+S(-2)         1.414e-14
+   HS-             8.860e-15   7.201e-15   -14.053   -14.143    -0.090     20.78
+   H2S             5.284e-15   5.344e-15   -14.277   -14.272     0.005     36.27
+   S-2             2.197e-20   1.025e-20   -19.658   -19.989    -0.331     (0)  
+   (H2S)2          1.488e-30   1.505e-30   -29.827   -29.822     0.005     30.09
+S(6)          1.810e-02
+   SO4-2           1.227e-02   5.694e-03    -1.911    -2.245    -0.333     21.66
+   CaSO4           5.833e-03   5.900e-03    -2.234    -2.229     0.005      7.50
+   HSO4-           5.714e-08   4.699e-08    -7.243    -7.328    -0.085     40.45
+   CaHSO4+         4.003e-09   3.292e-09    -8.398    -8.483    -0.085     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.20     -4.48   -4.28  CaSO4
+  Gypsum            0.10     -4.48   -4.58  CaSO4:2H2O
+  H2(g)            -9.67    -12.77   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.28    -21.21   -7.94  H2S
+  O2(g)           -63.95    -66.84   -2.89  O2
+  Sulfur           -9.53     -4.65    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 18.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1000 seconds  (Incremented time: 3000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.228e-01   2.221e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.733e-02   5.015e+00
+	S                 1.733e-02   5.015e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.070      Charge balance
+                                       pe  =  -2.259      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2800
+                          Density (g/cm³)  =   0.99931
+                               Volume (L)  = 290.24505
+                        Viscosity (mPa s)  =   0.89942
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.723e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.870e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.695e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 123 (317 overall)
+                                  Total H  = 3.212273e+04
+                                  Total O  = 1.608142e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.456e-07   1.187e-07    -6.837    -6.925    -0.089     -3.88
+   H+              9.953e-08   8.521e-08    -7.002    -7.070    -0.067      0.00
+   H2O             5.551e+01   9.995e-01     1.744    -0.000     0.000     18.07
+Ca            1.733e-02
+   Ca+2            1.181e-02   5.665e-03    -1.928    -2.247    -0.319    -17.63
+   CaSO4           5.522e-03   5.582e-03    -2.258    -2.253     0.005      7.50
+   CaOH+           1.338e-08   1.103e-08    -7.874    -7.957    -0.084     (0)  
+   CaHSO4+         3.792e-09   3.126e-09    -8.421    -8.505    -0.084     (0)  
+H(0)          3.360e-13
+   H2              1.680e-13   1.698e-13   -12.775   -12.770     0.005     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.845   -66.840     0.005     30.40
+S(-2)         1.373e-14
+   HS-             8.580e-15   6.995e-15   -14.067   -14.155    -0.089     20.78
+   H2S             5.155e-15   5.211e-15   -14.288   -14.283     0.005     36.27
+   S-2             2.104e-20   9.915e-21   -19.677   -20.004    -0.327     (0)  
+   (H2S)2          1.416e-30   1.431e-30   -29.849   -29.844     0.005     30.09
+S(6)          1.733e-02
+   SO4-2           1.181e-02   5.540e-03    -1.928    -2.256    -0.329     21.53
+   CaSO4           5.522e-03   5.582e-03    -2.258    -2.253     0.005      7.50
+   HSO4-           5.567e-08   4.590e-08    -7.254    -7.338    -0.084     40.45
+   CaHSO4+         3.792e-09   3.126e-09    -8.421    -8.505    -0.084     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.23     -4.50   -4.28  CaSO4
+  Gypsum            0.08     -4.50   -4.58  CaSO4:2H2O
+  H2(g)            -9.67    -12.77   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.29    -21.22   -7.94  H2S
+  O2(g)           -63.95    -66.84   -2.89  O2
+  Sulfur           -9.55     -4.66    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 19.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2000 seconds  (Incremented time: 5000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.202e-01   2.442e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.657e-02   4.794e+00
+	S                 1.657e-02   4.794e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.068      Charge balance
+                                       pe  =  -2.261      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2696
+                          Density (g/cm³)  =   0.99921
+                               Volume (L)  = 290.23547
+                        Viscosity (mPa s)  =   0.89913
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.541e-02
+                       Mass of water (kg)  =   2.894e+02
+                 Total alkalinity (eq/kg)  =  -2.755e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.638e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 155 (397 overall)
+                                  Total H  = 3.212185e+04
+                                  Total O  = 1.608010e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.446e-07   1.183e-07    -6.840    -6.927    -0.087     -3.89
+   H+              9.974e-08   8.554e-08    -7.001    -7.068    -0.067      0.00
+   H2O             5.551e+01   9.995e-01     1.744    -0.000     0.000     18.07
+Ca            1.657e-02
+   Ca+2            1.135e-02   5.503e-03    -1.945    -2.259    -0.315    -17.64
+   CaSO4           5.216e-03   5.271e-03    -2.283    -2.278     0.005      7.50
+   CaOH+           1.291e-08   1.067e-08    -7.889    -7.972    -0.083     (0)  
+   CaHSO4+         3.585e-09   2.964e-09    -8.446    -8.528    -0.083     (0)  
+H(0)          3.417e-13
+   H2              1.708e-13   1.726e-13   -12.767   -12.763     0.005     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.859   -66.855     0.005     30.40
+S(-2)         1.431e-14
+   HS-             8.913e-15   7.290e-15   -14.050   -14.137    -0.087     20.77
+   H2S             5.395e-15   5.452e-15   -14.268   -14.263     0.005     36.27
+   S-2             2.161e-20   1.029e-20   -19.665   -19.987    -0.322     (0)  
+   (H2S)2          1.550e-30   1.566e-30   -29.810   -29.805     0.005     30.09
+S(6)          1.657e-02
+   SO4-2           1.135e-02   5.386e-03    -1.945    -2.269    -0.324     21.40
+   CaSO4           5.216e-03   5.271e-03    -2.283    -2.278     0.005      7.50
+   HSO4-           5.418e-08   4.479e-08    -7.266    -7.349    -0.083     40.44
+   CaHSO4+         3.585e-09   2.964e-09    -8.446    -8.528    -0.083     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.25     -4.53   -4.28  CaSO4
+  Gypsum            0.05     -4.53   -4.58  CaSO4:2H2O
+  H2(g)            -9.66    -12.76   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.27    -21.21   -7.94  H2S
+  O2(g)           -63.96    -66.85   -2.89  O2
+  Sulfur           -9.53     -4.65    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 20.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3000 seconds  (Incremented time: 8000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.462e-01   2.588e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.606e-02   4.648e+00
+	S                 1.606e-02   4.648e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.067      Charge balance
+                                       pe  =  -2.264      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2626
+                          Density (g/cm³)  =   0.99915
+                               Volume (L)  = 290.22912
+                        Viscosity (mPa s)  =   0.89894
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.420e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.626e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.630e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 127 (339 overall)
+                                  Total H  = 3.212127e+04
+                                  Total O  = 1.607923e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.439e-07   1.180e-07    -6.842    -6.928    -0.086     -3.89
+   H+              9.987e-08   8.577e-08    -7.001    -7.067    -0.066      0.00
+   H2O             5.551e+01   9.995e-01     1.744    -0.000     0.000     18.07
+Ca            1.606e-02
+   Ca+2            1.105e-02   5.393e-03    -1.957    -2.268    -0.312    -17.65
+   CaSO4           5.014e-03   5.066e-03    -2.300    -2.295     0.004      7.50
+   CaOH+           1.259e-08   1.043e-08    -7.900    -7.982    -0.082     (0)  
+   CaHSO4+         3.448e-09   2.856e-09    -8.462    -8.544    -0.082     (0)  
+H(0)          3.470e-13
+   H2              1.735e-13   1.753e-13   -12.761   -12.756     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.872   -66.868     0.004     30.40
+S(-2)         1.495e-14
+   HS-             9.295e-15   7.619e-15   -14.032   -14.118    -0.086     20.77
+   H2S             5.656e-15   5.714e-15   -14.248   -14.243     0.004     36.27
+   S-2             2.236e-20   1.073e-20   -19.651   -19.969    -0.319     (0)  
+   (H2S)2          1.703e-30   1.720e-30   -29.769   -29.764     0.004     30.09
+S(6)          1.606e-02
+   SO4-2           1.105e-02   5.282e-03    -1.957    -2.277    -0.321     21.32
+   CaSO4           5.014e-03   5.066e-03    -2.300    -2.295     0.004      7.50
+   HSO4-           5.318e-08   4.404e-08    -7.274    -7.356    -0.082     40.44
+   CaHSO4+         3.448e-09   2.856e-09    -8.462    -8.544    -0.082     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.27     -4.55   -4.28  CaSO4
+  Gypsum            0.04     -4.55   -4.58  CaSO4:2H2O
+  H2(g)            -9.66    -12.76   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.25    -21.18   -7.94  H2S
+  O2(g)           -63.98    -66.87   -2.89  O2
+  Sulfur           -9.52     -4.64    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 21.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2000 seconds  (Incremented time: 10000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            5.318e-02   2.641e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.588e-02   4.595e+00
+	S                 1.588e-02   4.595e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.066      Charge balance
+                                       pe  =  -2.268      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2601
+                          Density (g/cm³)  =   0.99912
+                               Volume (L)  = 290.22682
+                        Viscosity (mPa s)  =   0.89887
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.376e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.376e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.630e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  93 (235 overall)
+                                  Total H  = 3.212106e+04
+                                  Total O  = 1.607891e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.436e-07   1.178e-07    -6.843    -6.929    -0.086     -3.89
+   H+              9.992e-08   8.585e-08    -7.000    -7.066    -0.066      0.00
+   H2O             5.551e+01   9.995e-01     1.744    -0.000     0.000     18.07
+Ca            1.588e-02
+   Ca+2            1.094e-02   5.353e-03    -1.961    -2.271    -0.310    -17.65
+   CaSO4           4.941e-03   4.991e-03    -2.306    -2.302     0.004      7.50
+   CaOH+           1.248e-08   1.034e-08    -7.904    -7.985    -0.082     (0)  
+   CaHSO4+         3.398e-09   2.817e-09    -8.469    -8.550    -0.082     (0)  
+H(0)          3.547e-13
+   H2              1.773e-13   1.791e-13   -12.751   -12.747     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.891   -66.887     0.004     30.40
+S(-2)         1.620e-14
+   HS-             1.006e-14   8.257e-15   -13.997   -14.083    -0.086     20.77
+   H2S             6.136e-15   6.198e-15   -14.212   -14.208     0.004     36.27
+   S-2             2.414e-20   1.162e-20   -19.617   -19.935    -0.318     (0)  
+   (H2S)2          2.004e-30   2.024e-30   -29.698   -29.694     0.004     30.09
+S(6)          1.588e-02
+   SO4-2           1.094e-02   5.243e-03    -1.961    -2.280    -0.319     21.28
+   CaSO4           4.941e-03   4.991e-03    -2.306    -2.302     0.004      7.50
+   HSO4-           5.281e-08   4.377e-08    -7.277    -7.359    -0.082     40.44
+   CaHSO4+         3.398e-09   2.817e-09    -8.469    -8.550    -0.082     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.27     -4.55   -4.28  CaSO4
+  Gypsum            0.03     -4.55   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.21    -21.15   -7.94  H2S
+  O2(g)           -63.99    -66.89   -2.89  O2
+  Sulfur           -9.49     -4.61    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 22.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10000 seconds  (Incremented time: 20000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.144e-01   2.755e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.549e-02   4.481e+00
+	S                 1.549e-02   4.481e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.065      Charge balance
+                                       pe  =  -2.264      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2546
+                          Density (g/cm³)  =   0.99907
+                               Volume (L)  = 290.22186
+                        Viscosity (mPa s)  =   0.89872
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.280e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.564e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.627e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 168 (438 overall)
+                                  Total H  = 3.212060e+04
+                                  Total O  = 1.607822e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.431e-07   1.176e-07    -6.844    -6.930    -0.085     -3.90
+   H+              1.000e-07   8.603e-08    -7.000    -7.065    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.549e-02
+   Ca+2            1.070e-02   5.266e-03    -1.971    -2.279    -0.308    -17.66
+   CaSO4           4.785e-03   4.832e-03    -2.320    -2.316     0.004      7.50
+   CaOH+           1.223e-08   1.015e-08    -7.913    -7.993    -0.081     (0)  
+   CaHSO4+         3.292e-09   2.733e-09    -8.483    -8.563    -0.081     (0)  
+H(0)          3.507e-13
+   H2              1.754e-13   1.771e-13   -12.756   -12.752     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.881   -66.877     0.004     30.40
+S(-2)         1.526e-14
+   HS-             9.468e-15   7.780e-15   -14.024   -14.109    -0.085     20.77
+   H2S             5.795e-15   5.853e-15   -14.237   -14.233     0.004     36.27
+   S-2             2.256e-20   1.092e-20   -19.647   -19.962    -0.315     (0)  
+   (H2S)2          1.787e-30   1.805e-30   -29.748   -29.744     0.004     30.09
+S(6)          1.549e-02
+   SO4-2           1.070e-02   5.160e-03    -1.971    -2.287    -0.317     21.21
+   CaSO4           4.785e-03   4.832e-03    -2.320    -2.316     0.004      7.50
+   HSO4-           5.200e-08   4.316e-08    -7.284    -7.365    -0.081     40.44
+   CaHSO4+         3.292e-09   2.733e-09    -8.483    -8.563    -0.081     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.29     -4.57   -4.28  CaSO4
+  Gypsum            0.02     -4.57   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.24    -21.17   -7.94  H2S
+  O2(g)           -63.98    -66.88   -2.89  O2
+  Sulfur           -9.51     -4.63    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 23.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 10000 seconds  (Incremented time: 30000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            4.083e-02   2.796e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.534e-02   4.440e+00
+	S                 1.534e-02   4.440e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.065      Charge balance
+                                       pe  =  -2.270      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2526
+                          Density (g/cm³)  =   0.99905
+                               Volume (L)  = 290.22010
+                        Viscosity (mPa s)  =   0.89867
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.246e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.244e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.626e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 119 (297 overall)
+                                  Total H  = 3.212043e+04
+                                  Total O  = 1.607798e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.429e-07   1.175e-07    -6.845    -6.930    -0.085     -3.90
+   H+              1.001e-07   8.610e-08    -7.000    -7.065    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.534e-02
+   Ca+2            1.062e-02   5.234e-03    -1.974    -2.281    -0.307    -17.66
+   CaSO4           4.729e-03   4.776e-03    -2.325    -2.321     0.004      7.50
+   CaOH+           1.214e-08   1.008e-08    -7.916    -7.996    -0.081     (0)  
+   CaHSO4+         3.254e-09   2.703e-09    -8.488    -8.568    -0.081     (0)  
+H(0)          3.601e-13
+   H2              1.800e-13   1.818e-13   -12.745   -12.740     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.904   -66.900     0.004     30.40
+S(-2)         1.686e-14
+   HS-             1.045e-14   8.595e-15   -13.981   -14.066    -0.085     20.77
+   H2S             6.407e-15   6.470e-15   -14.193   -14.189     0.004     36.27
+   S-2             2.485e-20   1.206e-20   -19.605   -19.919    -0.314     (0)  
+   (H2S)2          2.185e-30   2.206e-30   -29.661   -29.656     0.004     30.09
+S(6)          1.534e-02
+   SO4-2           1.062e-02   5.130e-03    -1.974    -2.290    -0.316     21.19
+   CaSO4           4.729e-03   4.776e-03    -2.325    -2.321     0.004      7.50
+   HSO4-           5.171e-08   4.295e-08    -7.286    -7.367    -0.081     40.44
+   CaHSO4+         3.254e-09   2.703e-09    -8.488    -8.568    -0.081     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.29     -4.57   -4.28  CaSO4
+  Gypsum            0.01     -4.57   -4.58  CaSO4:2H2O
+  H2(g)            -9.64    -12.74   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.19    -21.13   -7.94  H2S
+  O2(g)           -64.01    -66.90   -2.89  O2
+  Sulfur           -9.48     -4.60    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 24.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20000 seconds  (Incremented time: 50000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.378e-02   2.830e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.523e-02   4.406e+00
+	S                 1.523e-02   4.406e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.065      Charge balance
+                                       pe  =  -2.271      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2510
+                          Density (g/cm³)  =   0.99904
+                               Volume (L)  = 290.21863
+                        Viscosity (mPa s)  =   0.89862
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.218e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.136e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -9.323e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 103 (263 overall)
+                                  Total H  = 3.212030e+04
+                                  Total O  = 1.607777e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.427e-07   1.174e-07    -6.845    -6.930    -0.085     -3.90
+   H+              1.001e-07   8.616e-08    -7.000    -7.065    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.523e-02
+   Ca+2            1.054e-02   5.208e-03    -1.977    -2.283    -0.306    -17.66
+   CaSO4           4.683e-03   4.729e-03    -2.329    -2.325     0.004      7.50
+   CaOH+           1.207e-08   1.003e-08    -7.918    -7.999    -0.080     (0)  
+   CaHSO4+         3.223e-09   2.678e-09    -8.492    -8.572    -0.080     (0)  
+H(0)          3.633e-13
+   H2              1.817e-13   1.834e-13   -12.741   -12.737     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.912   -66.907     0.004     30.40
+S(-2)         1.740e-14
+   HS-             1.078e-14   8.871e-15   -13.967   -14.052    -0.085     20.77
+   H2S             6.618e-15   6.682e-15   -14.179   -14.175     0.004     36.27
+   S-2             2.558e-20   1.244e-20   -19.592   -19.905    -0.313     (0)  
+   (H2S)2          2.330e-30   2.353e-30   -29.633   -29.628     0.004     30.09
+S(6)          1.523e-02
+   SO4-2           1.054e-02   5.106e-03    -1.977    -2.292    -0.315     21.17
+   CaSO4           4.683e-03   4.729e-03    -2.329    -2.325     0.004      7.50
+   HSO4-           5.147e-08   4.277e-08    -7.288    -7.369    -0.080     40.44
+   CaHSO4+         3.223e-09   2.678e-09    -8.492    -8.572    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.01     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.64    -12.74   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.18    -21.12   -7.94  H2S
+  O2(g)           -64.01    -66.91   -2.89  O2
+  Sulfur           -9.47     -4.59    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 25.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 30000 seconds  (Incremented time: 80000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.948e-02   2.849e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.516e-02   4.387e+00
+	S                 1.516e-02   4.387e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.065      Charge balance
+                                       pe  =  -2.271      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2501
+                          Density (g/cm³)  =   0.99903
+                               Volume (L)  = 290.21779
+                        Viscosity (mPa s)  =   0.89860
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.202e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.150e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -9.845e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 103 (253 overall)
+                                  Total H  = 3.212022e+04
+                                  Total O  = 1.607766e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.426e-07   1.174e-07    -6.846    -6.930    -0.085     -3.90
+   H+              1.001e-07   8.619e-08    -6.999    -7.065    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.516e-02
+   Ca+2            1.050e-02   5.193e-03    -1.979    -2.285    -0.306    -17.66
+   CaSO4           4.657e-03   4.702e-03    -2.332    -2.328     0.004      7.50
+   CaOH+           1.203e-08   9.996e-09    -7.920    -8.000    -0.080     (0)  
+   CaHSO4+         3.205e-09   2.664e-09    -8.494    -8.575    -0.080     (0)  
+H(0)          3.632e-13
+   H2              1.816e-13   1.834e-13   -12.741   -12.737     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.911   -66.907     0.004     30.40
+S(-2)         1.734e-14
+   HS-             1.074e-14   8.839e-15   -13.969   -14.054    -0.085     20.77
+   H2S             6.597e-15   6.661e-15   -14.181   -14.176     0.004     36.27
+   S-2             2.546e-20   1.239e-20   -19.594   -19.907    -0.313     (0)  
+   (H2S)2          2.315e-30   2.338e-30   -29.635   -29.631     0.004     30.09
+S(6)          1.516e-02
+   SO4-2           1.050e-02   5.091e-03    -1.979    -2.293    -0.315     21.16
+   CaSO4           4.657e-03   4.702e-03    -2.332    -2.328     0.004      7.50
+   HSO4-           5.133e-08   4.266e-08    -7.290    -7.370    -0.080     40.44
+   CaHSO4+         3.205e-09   2.664e-09    -8.494    -8.575    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.64    -12.74   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.18    -21.12   -7.94  H2S
+  O2(g)           -64.01    -66.91   -2.89  O2
+  Sulfur           -9.47     -4.59    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 26.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 20000 seconds  (Incremented time: 100000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.576e-03   2.856e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.514e-02   4.380e+00
+	S                 1.514e-02   4.380e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.065      Charge balance
+                                       pe  =  -2.274      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2498
+                          Density (g/cm³)  =   0.99903
+                               Volume (L)  = 290.21751
+                        Viscosity (mPa s)  =   0.89859
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.196e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -1.950e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -9.865e-09
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  57 (147 overall)
+                                  Total H  = 3.212019e+04
+                                  Total O  = 1.607762e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.426e-07   1.174e-07    -6.846    -6.930    -0.085     -3.90
+   H+              1.001e-07   8.620e-08    -6.999    -7.065    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.514e-02
+   Ca+2            1.049e-02   5.188e-03    -1.979    -2.285    -0.306    -17.66
+   CaSO4           4.648e-03   4.693e-03    -2.333    -2.329     0.004      7.50
+   CaOH+           1.201e-08   9.985e-09    -7.920    -8.001    -0.080     (0)  
+   CaHSO4+         3.199e-09   2.659e-09    -8.495    -8.575    -0.080     (0)  
+H(0)          3.684e-13
+   H2              1.842e-13   1.860e-13   -12.735   -12.730     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.924   -66.919     0.004     30.40
+S(-2)         1.833e-14
+   HS-             1.136e-14   9.347e-15   -13.945   -14.029    -0.085     20.77
+   H2S             6.977e-15   7.045e-15   -14.156   -14.152     0.004     36.27
+   S-2             2.691e-20   1.310e-20   -19.570   -19.883    -0.313     (0)  
+   (H2S)2          2.590e-30   2.615e-30   -29.587   -29.583     0.004     30.09
+S(6)          1.514e-02
+   SO4-2           1.049e-02   5.086e-03    -1.979    -2.294    -0.314     21.15
+   CaSO4           4.648e-03   4.693e-03    -2.333    -2.329     0.004      7.50
+   HSO4-           5.128e-08   4.263e-08    -7.290    -7.370    -0.080     40.44
+   CaHSO4+         3.199e-09   2.659e-09    -8.495    -8.575    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.63    -12.73   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.16    -21.09   -7.94  H2S
+  O2(g)           -64.03    -66.92   -2.89  O2
+  Sulfur           -9.45     -4.57    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 27.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100000 seconds  (Incremented time: 200000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.328e-02   2.869e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.509e-02   4.367e+00
+	S                 1.509e-02   4.367e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.275      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2491
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21693
+                        Viscosity (mPa s)  =   0.89857
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.185e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -1.884e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.003e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  = 101 (267 overall)
+                                  Total H  = 3.212014e+04
+                                  Total O  = 1.607754e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.001e-07   8.622e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.509e-02
+   Ca+2            1.046e-02   5.178e-03    -1.980    -2.286    -0.305    -17.66
+   CaSO4           4.630e-03   4.674e-03    -2.334    -2.330     0.004      7.50
+   CaOH+           1.198e-08   9.962e-09    -7.921    -8.002    -0.080     (0)  
+   CaHSO4+         3.187e-09   2.649e-09    -8.497    -8.577    -0.080     (0)  
+H(0)          3.702e-13
+   H2              1.851e-13   1.869e-13   -12.733   -12.728     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.928   -66.924     0.004     30.40
+S(-2)         1.866e-14
+   HS-             1.156e-14   9.513e-15   -13.937   -14.022    -0.084     20.77
+   H2S             7.103e-15   7.171e-15   -14.149   -14.144     0.004     36.27
+   S-2             2.736e-20   1.333e-20   -19.563   -19.875    -0.312     (0)  
+   (H2S)2          2.684e-30   2.710e-30   -29.571   -29.567     0.004     30.09
+S(6)          1.509e-02
+   SO4-2           1.046e-02   5.077e-03    -1.980    -2.294    -0.314     21.14
+   CaSO4           4.630e-03   4.674e-03    -2.334    -2.330     0.004      7.50
+   HSO4-           5.119e-08   4.256e-08    -7.291    -7.371    -0.080     40.44
+   CaHSO4+         3.187e-09   2.649e-09    -8.497    -8.577    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.63    -12.73   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.15    -21.09   -7.94  H2S
+  O2(g)           -64.03    -66.92   -2.89  O2
+  Sulfur           -9.45     -4.57    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 28.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 100000 seconds  (Incremented time: 300000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            4.468e-03   2.874e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.508e-02   4.362e+00
+	S                 1.508e-02   4.362e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.278      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2489
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21674
+                        Viscosity (mPa s)  =   0.89856
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.181e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -1.702e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  83 (199 overall)
+                                  Total H  = 3.212012e+04
+                                  Total O  = 1.607751e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.001e-07   8.623e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.508e-02
+   Ca+2            1.045e-02   5.174e-03    -1.981    -2.286    -0.305    -17.66
+   CaSO4           4.624e-03   4.668e-03    -2.335    -2.331     0.004      7.50
+   CaOH+           1.197e-08   9.955e-09    -7.922    -8.002    -0.080     (0)  
+   CaHSO4+         3.182e-09   2.646e-09    -8.497    -8.577    -0.080     (0)  
+H(0)          3.747e-13
+   H2              1.874e-13   1.892e-13   -12.727   -12.723     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.938   -66.934     0.004     30.40
+S(-2)         1.957e-14
+   HS-             1.212e-14   9.980e-15   -13.916   -14.001    -0.084     20.77
+   H2S             7.452e-15   7.524e-15   -14.128   -14.124     0.004     36.27
+   S-2             2.869e-20   1.398e-20   -19.542   -19.855    -0.312     (0)  
+   (H2S)2          2.954e-30   2.983e-30   -29.530   -29.525     0.004     30.09
+S(6)          1.508e-02
+   SO4-2           1.045e-02   5.073e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.624e-03   4.668e-03    -2.335    -2.331     0.004      7.50
+   HSO4-           5.116e-08   4.253e-08    -7.291    -7.371    -0.080     40.44
+   CaHSO4+         3.182e-09   2.646e-09    -8.497    -8.577    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.62    -12.72   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.13    -21.07   -7.94  H2S
+  O2(g)           -64.04    -66.93   -2.89  O2
+  Sulfur           -9.43     -4.55    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 29.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200000 seconds  (Incremented time: 500000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.590e-03   2.877e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.506e-02   4.359e+00
+	S                 1.506e-02   4.359e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.275      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2487
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21659
+                        Viscosity (mPa s)  =   0.89856
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.178e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -1.900e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  70 (180 overall)
+                                  Total H  = 3.212011e+04
+                                  Total O  = 1.607749e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.623e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.506e-02
+   Ca+2            1.045e-02   5.172e-03    -1.981    -2.286    -0.305    -17.66
+   CaSO4           4.619e-03   4.663e-03    -2.335    -2.331     0.004      7.50
+   CaOH+           1.197e-08   9.949e-09    -7.922    -8.002    -0.080     (0)  
+   CaHSO4+         3.179e-09   2.643e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.699e-13
+   H2              1.850e-13   1.868e-13   -12.733   -12.729     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.927   -66.923     0.004     30.40
+S(-2)         1.858e-14
+   HS-             1.151e-14   9.475e-15   -13.939   -14.023    -0.084     20.77
+   H2S             7.075e-15   7.144e-15   -14.150   -14.146     0.004     36.27
+   S-2             2.723e-20   1.327e-20   -19.565   -19.877    -0.312     (0)  
+   (H2S)2          2.663e-30   2.689e-30   -29.575   -29.570     0.004     30.09
+S(6)          1.506e-02
+   SO4-2           1.045e-02   5.071e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.619e-03   4.663e-03    -2.335    -2.331     0.004      7.50
+   HSO4-           5.113e-08   4.251e-08    -7.291    -7.371    -0.080     40.44
+   CaHSO4+         3.179e-09   2.643e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.63    -12.73   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.15    -21.09   -7.94  H2S
+  O2(g)           -64.03    -66.92   -2.89  O2
+  Sulfur           -9.45     -4.57    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 30.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 300000 seconds  (Incremented time: 800000 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.026e-03   2.879e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.506e-02   4.357e+00
+	S                 1.506e-02   4.357e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.273      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2486
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21650
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.177e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.049e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  65 (167 overall)
+                                  Total H  = 3.212010e+04
+                                  Total O  = 1.607748e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.506e-02
+   Ca+2            1.044e-02   5.170e-03    -1.981    -2.287    -0.305    -17.66
+   CaSO4           4.616e-03   4.660e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.196e-08   9.945e-09    -7.922    -8.002    -0.080     (0)  
+   CaHSO4+         3.177e-09   2.642e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.662e-13
+   H2              1.831e-13   1.849e-13   -12.737   -12.733     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.918   -66.914     0.004     30.40
+S(-2)         1.784e-14
+   HS-             1.104e-14   9.094e-15   -13.957   -14.041    -0.084     20.77
+   H2S             6.791e-15   6.857e-15   -14.168   -14.164     0.004     36.27
+   S-2             2.613e-20   1.274e-20   -19.583   -19.895    -0.312     (0)  
+   (H2S)2          2.454e-30   2.477e-30   -29.610   -29.606     0.004     30.09
+S(6)          1.506e-02
+   SO4-2           1.044e-02   5.069e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.616e-03   4.660e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.112e-08   4.250e-08    -7.291    -7.372    -0.080     40.44
+   CaHSO4+         3.177e-09   2.642e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.63    -12.73   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.17    -21.11   -7.94  H2S
+  O2(g)           -64.02    -66.91   -2.89  O2
+  Sulfur           -9.46     -4.58    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 31.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 200000 seconds  (Incremented time: 1e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.764e-04   2.880e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.356e+00
+	S                 1.505e-02   4.356e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.272      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2486
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21647
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.176e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.103e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  33 (85 overall)
+                                  Total H  = 3.212010e+04
+                                  Total O  = 1.607747e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.044e-02   5.170e-03    -1.981    -2.287    -0.305    -17.66
+   CaSO4           4.615e-03   4.660e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.196e-08   9.944e-09    -7.922    -8.002    -0.080     (0)  
+   CaHSO4+         3.177e-09   2.641e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.648e-13
+   H2              1.824e-13   1.842e-13   -12.739   -12.735     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.915   -66.911     0.004     30.40
+S(-2)         1.757e-14
+   HS-             1.088e-14   8.958e-15   -13.963   -14.048    -0.084     20.77
+   H2S             6.690e-15   6.754e-15   -14.175   -14.170     0.004     36.27
+   S-2             2.574e-20   1.255e-20   -19.589   -19.901    -0.312     (0)  
+   (H2S)2          2.381e-30   2.404e-30   -29.623   -29.619     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.044e-02   5.069e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.615e-03   4.660e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.111e-08   4.250e-08    -7.291    -7.372    -0.080     40.44
+   CaHSO4+         3.177e-09   2.641e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.63    -12.73   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.18    -21.11   -7.94  H2S
+  O2(g)           -64.02    -66.91   -2.89  O2
+  Sulfur           -9.47     -4.59    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 32.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1e+06 seconds  (Incremented time: 2e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            1.354e-03   2.881e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.355e+00
+	S                 1.505e-02   4.355e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.266      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2486
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21641
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.175e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.446e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  60 (152 overall)
+                                  Total H  = 3.212009e+04
+                                  Total O  = 1.607747e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.044e-02   5.169e-03    -1.981    -2.287    -0.305    -17.66
+   CaSO4           4.613e-03   4.658e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.196e-08   9.942e-09    -7.922    -8.003    -0.080     (0)  
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.556e-13
+   H2              1.778e-13   1.795e-13   -12.750   -12.746     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.893   -66.889     0.004     30.40
+S(-2)         1.585e-14
+   HS-             9.817e-15   8.084e-15   -14.008   -14.092    -0.084     20.77
+   H2S             6.037e-15   6.095e-15   -14.219   -14.215     0.004     36.27
+   S-2             2.323e-20   1.132e-20   -19.634   -19.946    -0.312     (0)  
+   (H2S)2          1.939e-30   1.958e-30   -29.712   -29.708     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.044e-02   5.068e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.613e-03   4.658e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.110e-08   4.249e-08    -7.292    -7.372    -0.080     40.44
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.64    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.22    -21.16   -7.94  H2S
+  O2(g)           -64.00    -66.89   -2.89  O2
+  Sulfur           -9.50     -4.62    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 33.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 1e+06 seconds  (Incremented time: 3e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            4.520e-04   2.882e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.354e+00
+	S                 1.505e-02   4.354e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.264      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2485
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21639
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.174e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.607e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.004e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  37 (87 overall)
+                                  Total H  = 3.212009e+04
+                                  Total O  = 1.607746e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.044e-02   5.168e-03    -1.981    -2.287    -0.305    -17.66
+   CaSO4           4.613e-03   4.657e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.196e-08   9.941e-09    -7.922    -8.003    -0.080     (0)  
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.513e-13
+   H2              1.757e-13   1.774e-13   -12.755   -12.751     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.882   -66.878     0.004     30.40
+S(-2)         1.511e-14
+   HS-             9.355e-15   7.703e-15   -14.029   -14.113    -0.084     20.77
+   H2S             5.753e-15   5.808e-15   -14.240   -14.236     0.004     36.27
+   S-2             2.213e-20   1.079e-20   -19.655   -19.967    -0.312     (0)  
+   (H2S)2          1.761e-30   1.778e-30   -29.754   -29.750     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.044e-02   5.067e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.613e-03   4.657e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.110e-08   4.249e-08    -7.292    -7.372    -0.080     40.44
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.24    -21.18   -7.94  H2S
+  O2(g)           -63.99    -66.88   -2.89  O2
+  Sulfur           -9.52     -4.63    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 34.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2e+06 seconds  (Incremented time: 5e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            3.618e-04   2.882e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.354e+00
+	S                 1.505e-02   4.354e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.265      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2485
+                          Density (g/cm³)  =   0.99902
+                               Volume (L)  = 290.21637
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.174e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.546e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.015e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  34 (88 overall)
+                                  Total H  = 3.212009e+04
+                                  Total O  = 1.607746e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.044e-02   5.168e-03    -1.981    -2.287    -0.305    -17.66
+   CaSO4           4.612e-03   4.657e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.195e-08   9.941e-09    -7.922    -8.003    -0.080     (0)  
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.533e-13
+   H2              1.766e-13   1.783e-13   -12.753   -12.749     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.887   -66.883     0.004     30.40
+S(-2)         1.544e-14
+   HS-             9.563e-15   7.874e-15   -14.019   -14.104    -0.084     20.77
+   H2S             5.881e-15   5.938e-15   -14.231   -14.226     0.004     36.27
+   S-2             2.262e-20   1.103e-20   -19.645   -19.958    -0.312     (0)  
+   (H2S)2          1.840e-30   1.858e-30   -29.735   -29.731     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.044e-02   5.067e-03    -1.981    -2.295    -0.314     21.14
+   CaSO4           4.612e-03   4.657e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.110e-08   4.249e-08    -7.292    -7.372    -0.080     40.44
+   CaHSO4+         3.175e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.23    -21.17   -7.94  H2S
+  O2(g)           -63.99    -66.88   -2.89  O2
+  Sulfur           -9.51     -4.63    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 35.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 3e+06 seconds  (Incremented time: 8e+06 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            2.036e-04   2.882e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.354e+00
+	S                 1.505e-02   4.354e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.266      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2485
+                          Density (g/cm³)  =   0.99901
+                               Volume (L)  = 290.21637
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.174e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.487e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.022e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  33 (81 overall)
+                                  Total H  = 3.212009e+04
+                                  Total O  = 1.607746e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.043e-02   5.168e-03    -1.982    -2.287    -0.305    -17.66
+   CaSO4           4.612e-03   4.656e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.195e-08   9.940e-09    -7.922    -8.003    -0.080     (0)  
+   CaHSO4+         3.174e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.550e-13
+   H2              1.775e-13   1.792e-13   -12.751   -12.747     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.891   -66.887     0.004     30.40
+S(-2)         1.575e-14
+   HS-             9.751e-15   8.029e-15   -14.011   -14.095    -0.084     20.77
+   H2S             5.997e-15   6.055e-15   -14.222   -14.218     0.004     36.27
+   S-2             2.307e-20   1.125e-20   -19.637   -19.949    -0.312     (0)  
+   (H2S)2          1.913e-30   1.932e-30   -29.718   -29.714     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.043e-02   5.067e-03    -1.982    -2.295    -0.314     21.14
+   CaSO4           4.612e-03   4.656e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.109e-08   4.248e-08    -7.292    -7.372    -0.080     40.44
+   CaHSO4+         3.174e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.22    -21.16   -7.94  H2S
+  O2(g)           -63.99    -66.89   -2.89  O2
+  Sulfur           -9.50     -4.62    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+Reaction step 36.
+
+Using solution 1.	Supersaturated Ca-SO4 water
+Using kinetics 1.	
+
+Kinetics 1.	
+
+	Time step: 2e+06 seconds  (Incremented time: 1e+07 seconds)
+
+	Rate name       Delta Moles Total Moles   Reactant        Coefficient
+
+	Gypsum            6.790e-05   2.883e+00   Gypsum                    1
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                1.505e-02   4.354e+00
+	S                 1.505e-02   4.354e+00
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   7.064      Charge balance
+                                       pe  =  -2.266      Adjusted to redox equilibrium
+      Specific Conductance (µS/cm,  25°C)  = 2485
+                          Density (g/cm³)  =   0.99901
+                               Volume (L)  = 290.21636
+                        Viscosity (mPa s)  =   0.89855
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   4.174e-02
+                       Mass of water (kg)  =   2.893e+02
+                 Total alkalinity (eq/kg)  =  -2.473e-14
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -1.024e-08
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =  25 (61 overall)
+                                  Total H  = 3.212009e+04
+                                  Total O  = 1.607746e+04
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   OH-             1.425e-07   1.173e-07    -6.846    -6.931    -0.084     -3.90
+   H+              1.002e-07   8.624e-08    -6.999    -7.064    -0.065      0.00
+   H2O             5.551e+01   9.996e-01     1.744    -0.000     0.000     18.07
+Ca            1.505e-02
+   Ca+2            1.043e-02   5.168e-03    -1.982    -2.287    -0.305    -17.66
+   CaSO4           4.612e-03   4.656e-03    -2.336    -2.332     0.004      7.50
+   CaOH+           1.195e-08   9.940e-09    -7.922    -8.003    -0.080     (0)  
+   CaHSO4+         3.174e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+H(0)          3.554e-13
+   H2              1.777e-13   1.794e-13   -12.750   -12.746     0.004     28.61
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -66.892   -66.888     0.004     30.40
+S(-2)         1.582e-14
+   HS-             9.796e-15   8.066e-15   -14.009   -14.093    -0.084     20.77
+   H2S             6.024e-15   6.082e-15   -14.220   -14.216     0.004     36.27
+   S-2             2.318e-20   1.130e-20   -19.635   -19.947    -0.312     (0)  
+   (H2S)2          1.931e-30   1.949e-30   -29.714   -29.710     0.004     30.09
+S(6)          1.505e-02
+   SO4-2           1.043e-02   5.067e-03    -1.982    -2.295    -0.314     21.14
+   CaSO4           4.612e-03   4.656e-03    -2.336    -2.332     0.004      7.50
+   HSO4-           5.109e-08   4.248e-08    -7.292    -7.372    -0.080     40.44
+   CaHSO4+         3.174e-09   2.640e-09    -8.498    -8.578    -0.080     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Anhydrite        -0.30     -4.58   -4.28  CaSO4
+  Gypsum            0.00     -4.58   -4.58  CaSO4:2H2O
+  H2(g)            -9.65    -12.75   -3.10  H2
+  H2O(g)           -1.50     -0.00    1.50  H2O
+  H2S(g)          -13.22    -21.16   -7.94  H2S
+  O2(g)           -64.00    -66.89   -2.89  O2
+  Sulfur           -9.50     -4.62    4.88  S
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+------------------
+End of simulation.
+------------------
+
+------------------------------------
+Reading input data for simulation 2.
+------------------------------------
+
+----------------------------------
+End of Run after 0.066222 Seconds.
+----------------------------------
+

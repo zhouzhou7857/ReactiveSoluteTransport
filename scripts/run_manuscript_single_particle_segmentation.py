@@ -22,9 +22,9 @@ INPUT_DIR = REPO_ROOT / "Input"
 OUTPUT_DIR = REPO_ROOT / "Output"
 EXECUTABLE = REPO_ROOT / "Code" / "Release" / "ReactiveTransportPart"
 EXEC_CWD = REPO_ROOT / "Code" / "Release"
-PHREEQC_ROOT = Path("/home/zhouw/Documents/Codes/phreeqc-3.8.6-17100")
-PHREEQC_EXE = Path("/usr/local/bin/phreeqc")
-PHREEQC_DB = PHREEQC_ROOT / "database" / "phreeqc.dat"
+PHREEQC_ROOT = Path(os.environ.get("RST_PHREEQC_ROOT", "/home/zhouw/Documents/Codes/phreeqc-3.8.6-17100"))
+PHREEQC_EXE = Path(os.environ.get("RST_PHREEQC_EXE", "/usr/local/bin/phreeqc"))
+PHREEQC_DB = Path(os.environ.get("RST_PHREEQC_DB", str(PHREEQC_ROOT / "database" / "phreeqc.dat")))
 
 TARGET_U = float(os.environ.get("RST_TARGET_U", "1.0e-6"))
 PRESSURE_DROP_PA_OVERRIDE = os.environ.get("RST_PRESSURE_DROP_PA")
@@ -37,6 +37,7 @@ NB_PART = int(float(os.environ.get("RST_NB_PART", "1000000")))
 BTC_NB_PART = int(float(os.environ.get("RST_BTC_NB_PART", str(NB_PART))))
 BTC_T_MAX = float(os.environ.get("RST_BTC_T_MAX", "2.0e5"))
 BTC_REACTION_DT = float(os.environ.get("RST_BTC_REACTION_DT", "5000"))
+BTC_NT = int(float(os.environ.get("RST_BTC_NT", "500")))
 CASE_FILTER = [item.strip() for item in os.environ.get("RST_CASES", "").split(",") if item.strip()]
 DFN_OVERRIDE = os.environ.get("RST_DFN_OVERRIDE")
 SKIP_INITIAL_BTC = os.environ.get("RST_SKIP_INITIAL_BTC", "0") == "1"
@@ -218,6 +219,13 @@ def copy_main_output(target_dir: Path) -> None:
             shutil.copy2(path, target_dir / path.name)
 
 
+def copy_input_file(category: str, name: str, destination: Path) -> None:
+    source = INPUT_DIR / category / name
+    if not source.exists():
+        source = NEW_INPUT_DIR / category / name
+    shutil.copy2(source, destination)
+
+
 def copy_context() -> None:
     shutil.copy2(__file__, SNAPSHOT_DIR / Path(__file__).name)
     for rel in [
@@ -328,6 +336,7 @@ def write_simulation(
     injection_time: float = T_INJECTION,
     nb_part: int = NB_PART,
     t_total: float = T_TOTAL,
+    nt: int = NT,
 ) -> str:
     path = INPUT_DIR / "Simulation_files" / name
     output_interval = max(t_total / 10.0, 1.0)
@@ -337,7 +346,7 @@ def write_simulation(
         f"{SIMU_OPTION}\n"
         f"{T_MIN:.12e}\n"
         f"{t_total:.12e}\n"
-        f"{NT}\n"
+        f"{nt}\n"
         f"{SEED}\n"
         f"{injection_time:.12e}\n"
         f"{output_interval:.12e}\n"
@@ -718,8 +727,8 @@ def run_rtm(setup: CaseSetup, fit: FitResult) -> Path:
     copy_main_output(case_dir / "raw_output")
     input_dir = case_dir / "input"
     input_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(INPUT_DIR / "Domain_files" / setup.domain_name, input_dir / setup.domain_name)
-    shutil.copy2(INPUT_DIR / "Simulation_files" / setup.sim_name, input_dir / setup.sim_name)
+    copy_input_file("Domain_files", setup.domain_name, input_dir / setup.domain_name)
+    copy_input_file("Simulation_files", setup.sim_name, input_dir / setup.sim_name)
     shutil.copy2(INPUT_DIR / "DFN_files" / setup.dfn_rel, input_dir / Path(setup.dfn_rel).name)
     shutil.copy2(setup.run_file_names, input_dir / "File_names.txt")
     return case_dir
@@ -754,6 +763,7 @@ def run_btc(setup: CaseSetup, dfn_name: str, label: str) -> Path:
         injection_time=BTC_INJECTION_TIME,
         nb_part=BTC_NB_PART,
         t_total=BTC_T_MAX,
+        nt=BTC_NT,
     )
     names = write_file_names(f"{setup.case}_{label}_btc", setup.domain_name, sim_name, dfn_name)
     env = {
@@ -773,9 +783,9 @@ def run_btc(setup: CaseSetup, dfn_name: str, label: str) -> Path:
     copy_main_output(case_dir / "raw_output")
     input_dir = case_dir / "input"
     input_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(INPUT_DIR / "Domain_files" / setup.domain_name, input_dir / setup.domain_name)
-    shutil.copy2(INPUT_DIR / "Simulation_files" / sim_name, input_dir / sim_name)
-    shutil.copy2(INPUT_DIR / "DFN_files" / dfn_name, input_dir / Path(dfn_name).name)
+    copy_input_file("Domain_files", setup.domain_name, input_dir / setup.domain_name)
+    copy_input_file("Simulation_files", sim_name, input_dir / sim_name)
+    copy_input_file("DFN_files", dfn_name, input_dir / Path(dfn_name).name)
     shutil.copy2(names, input_dir / "File_names.txt")
     return case_dir
 
@@ -958,10 +968,19 @@ def plot_figures(summary_rows: list[dict[str, object]], pt_dirs: dict[str, Path]
         csv_path = pt_dirs[row["case"]] / "raw_output" / "mineral_volume_timeseries.csv"
         if not csv_path.exists():
             continue
-        data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
+        data = np.genfromtxt(
+            csv_path,
+            delimiter=",",
+            skip_header=1,
+            usecols=(0, 3),
+            invalid_raise=False,
+        )
         if data.ndim == 1:
             data = data.reshape(1, -1)
-        ax.plot(data[:, 0], data[:, 3] * 1.0e9, color=color(idx, len(sorted_rows)), lw=2.2, label=display_case(row["case"]))
+        data = data[np.all(np.isfinite(data), axis=1)]
+        if data.size == 0:
+            continue
+        ax.plot(data[:, 0], data[:, 1] * 1.0e9, color=color(idx, len(sorted_rows)), lw=2.2, label=display_case(row["case"]))
     ax.set_xlabel("Simulation time [s]")
     ax.set_ylabel(r"Accumulated gypsum precipitated volume [mm$^3$]")
     ax.grid(True, alpha=0.25)

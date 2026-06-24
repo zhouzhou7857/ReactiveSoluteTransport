@@ -64,6 +64,7 @@ public:
 	void print_DFN_in_file_with_aperture_delta(Parameters,const NetworkMeshes&);
 	NodeFracturesMap ReturnNodeFracturesMap();
 	std::set<int> return_connected_nodes();
+	std::set<int> return_left_right_connected_nodes();
 	NetworkMeshes remove_fractures_from_velocity(Parameters,double,std::string);
 	NetworkMeshes return_network_from_nodes(std::set<int>);
 	std::set<int> return_nodes_from_velocity(Parameters,double,std::string option="neumann");

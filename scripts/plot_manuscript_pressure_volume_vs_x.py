@@ -12,20 +12,37 @@ import numpy as np
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = REPO_ROOT / "Output"
 
-PRESSURE_RUNS = [
-    (
-        "50 Pa",
-        OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp50Pa_20260603_compare",
-    ),
-    (
-        "100 Pa",
-        OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_20260602_100916",
-    ),
-    (
-        "200 Pa",
-        OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp200Pa_20260603_compare",
-    ),
-]
+def parse_pressure_runs() -> list[tuple[str, Path]]:
+    spec = os.environ.get("RST_PRESSURE_RUNS")
+    if spec:
+        runs = []
+        for item in spec.split(";"):
+            if not item.strip():
+                continue
+            parts = item.split("|", 2)
+            if len(parts) == 3:
+                label, _pressure, root = parts
+            else:
+                label, root = parts
+            runs.append((label.strip(), Path(root.strip())))
+        return runs
+    return [
+        (
+            "50 Pa",
+            OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp50Pa_20260603_compare",
+        ),
+        (
+            "100 Pa",
+            OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_20260602_100916",
+        ),
+        (
+            "200 Pa",
+            OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp200Pa_20260603_compare",
+        ),
+    ]
+
+
+PRESSURE_RUNS = parse_pressure_runs()
 
 CASES = [
     ("p9_a1p5", "DFN 1"),

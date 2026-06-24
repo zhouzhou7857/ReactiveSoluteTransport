@@ -40,11 +40,30 @@ bool USE_VP_WIDTH_CORRECTION = false;
 bool USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR = false;
 bool CHEMISTRY_DEBUG_LOGGING = false;
 bool USE_COSCALING_RESPONSE_SURFACE = false;
+bool USE_GYPSUM_CALCITE_TIME_FUNCTIONS = false;
 double INITIAL_CA_CONC_MOL_PER_M3 = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
 double INITIAL_ALK_CONC_MOL_PER_M3 = DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3;
 double INITIAL_SO4_CONC_MOL_PER_M3 = DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3;
 double CALCITE_MOLAR_VOLUME = DEFAULT_CALCITE_MOLAR_VOLUME;
 double GYPSUM_MOLAR_VOLUME = DEFAULT_GYPSUM_MOLAR_VOLUME;
+double FIXED_CALCITE_PINF = 0.0;
+double FIXED_CALCITE_WEIGHT = 0.0;
+double FIXED_CALCITE_A10_RATE = 0.0;
+double FIXED_CALCITE_A2_RATE = 0.0;
+double FIXED_GYPSUM_PINF = 0.0;
+double FIXED_GYPSUM_WEIGHT = 0.0;
+double FIXED_GYPSUM_A10_RATE = 0.0;
+double FIXED_GYPSUM_A2_RATE = 0.0;
+double FIXED_CALCITE_FAST1_AMPLITUDE = 0.0;
+double FIXED_CALCITE_FAST1_RATE = 0.0;
+double FIXED_CALCITE_FAST2_AMPLITUDE = 0.0;
+double FIXED_CALCITE_FAST2_RATE = 0.0;
+double FIXED_CALCITE_LINEAR_RATE = 0.0;
+double FIXED_GYPSUM_FAST1_AMPLITUDE = 0.0;
+double FIXED_GYPSUM_FAST1_RATE = 0.0;
+double FIXED_GYPSUM_FAST2_AMPLITUDE = 0.0;
+double FIXED_GYPSUM_FAST2_RATE = 0.0;
+double FIXED_GYPSUM_LINEAR_RATE = 0.0;
 
 static const double R_EPS = 1.0E-30;
 static std::vector<CoScalingSurfaceRow> COSCALING_RESPONSE_SURFACE;
@@ -130,11 +149,30 @@ void ResetChemistryParametersToDefaults()
 	USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR = false;
 	CHEMISTRY_DEBUG_LOGGING = false;
 	USE_COSCALING_RESPONSE_SURFACE = false;
+	USE_GYPSUM_CALCITE_TIME_FUNCTIONS = false;
 	INITIAL_CA_CONC_MOL_PER_M3 = DEFAULT_INITIAL_CA_CONC_MOL_PER_M3;
 	INITIAL_ALK_CONC_MOL_PER_M3 = DEFAULT_INITIAL_ALK_CONC_MOL_PER_M3;
 	INITIAL_SO4_CONC_MOL_PER_M3 = DEFAULT_INITIAL_SO4_CONC_MOL_PER_M3;
 	CALCITE_MOLAR_VOLUME = DEFAULT_CALCITE_MOLAR_VOLUME;
 	GYPSUM_MOLAR_VOLUME = DEFAULT_GYPSUM_MOLAR_VOLUME;
+	FIXED_CALCITE_PINF = 0.0;
+	FIXED_CALCITE_WEIGHT = 0.0;
+	FIXED_CALCITE_A10_RATE = 0.0;
+	FIXED_CALCITE_A2_RATE = 0.0;
+	FIXED_GYPSUM_PINF = 0.0;
+	FIXED_GYPSUM_WEIGHT = 0.0;
+	FIXED_GYPSUM_A10_RATE = 0.0;
+	FIXED_GYPSUM_A2_RATE = 0.0;
+	FIXED_CALCITE_FAST1_AMPLITUDE = 0.0;
+	FIXED_CALCITE_FAST1_RATE = 0.0;
+	FIXED_CALCITE_FAST2_AMPLITUDE = 0.0;
+	FIXED_CALCITE_FAST2_RATE = 0.0;
+	FIXED_CALCITE_LINEAR_RATE = 0.0;
+	FIXED_GYPSUM_FAST1_AMPLITUDE = 0.0;
+	FIXED_GYPSUM_FAST1_RATE = 0.0;
+	FIXED_GYPSUM_FAST2_AMPLITUDE = 0.0;
+	FIXED_GYPSUM_FAST2_RATE = 0.0;
+	FIXED_GYPSUM_LINEAR_RATE = 0.0;
 	COSCALING_RESPONSE_SURFACE.clear();
 	COSCALING_WARNED_R_LOW = false;
 	COSCALING_WARNED_R_HIGH = false;
@@ -226,9 +264,41 @@ void EnableCoScalingResponseSurfaceMode(bool enable)
 	USE_COSCALING_RESPONSE_SURFACE = enable;
 }
 
+void ConfigureGypsumCalciteTimeFunctions(double calcite_fast1_amplitude,double calcite_fast1_rate,
+		double calcite_fast2_amplitude,double calcite_fast2_rate,double calcite_linear_rate,
+		double gypsum_fast1_amplitude,double gypsum_fast1_rate,
+		double gypsum_fast2_amplitude,double gypsum_fast2_rate,double gypsum_linear_rate)
+{
+	FIXED_CALCITE_FAST1_AMPLITUDE = calcite_fast1_amplitude;
+	FIXED_CALCITE_FAST1_RATE = std::max(0.0,calcite_fast1_rate);
+	FIXED_CALCITE_FAST2_AMPLITUDE = calcite_fast2_amplitude;
+	FIXED_CALCITE_FAST2_RATE = std::max(0.0,calcite_fast2_rate);
+	FIXED_CALCITE_LINEAR_RATE = calcite_linear_rate;
+	FIXED_GYPSUM_FAST1_AMPLITUDE = gypsum_fast1_amplitude;
+	FIXED_GYPSUM_FAST1_RATE = std::max(0.0,gypsum_fast1_rate);
+	FIXED_GYPSUM_FAST2_AMPLITUDE = gypsum_fast2_amplitude;
+	FIXED_GYPSUM_FAST2_RATE = std::max(0.0,gypsum_fast2_rate);
+	FIXED_GYPSUM_LINEAR_RATE = gypsum_linear_rate;
+}
+
+void EnableGypsumCalciteTimeFunctionMode(bool enable)
+{
+	USE_GYPSUM_CALCITE_TIME_FUNCTIONS = enable;
+}
+
 bool IsCoScalingModeEnabled()
 {
 	return USE_COSCALING_RESPONSE_SURFACE;
+}
+
+bool IsGypsumCalciteTimeFunctionModeEnabled()
+{
+	return USE_GYPSUM_CALCITE_TIME_FUNCTIONS;
+}
+
+bool IsTwoMineralModeEnabled()
+{
+	return IsCoScalingModeEnabled() || IsGypsumCalciteTimeFunctionModeEnabled();
 }
 
 static std::string Trim(const std::string& text)
@@ -621,6 +691,50 @@ MultiMineralVolumeChange ComputeCoScalingParticleSegmentMineralVolumeChange(
 	result.gypsum_volume = dV_gypsum;
 	result.total_volume = dV_calcite+dV_gypsum;
 	result.R_used = R_used;
+	return result;
+}
+
+static double EvaluateExponentialLinearMineralLaw(double t,double fast1_amplitude,double fast1_rate,
+		double fast2_amplitude,double fast2_rate,double linear_rate)
+{
+	if (t<=0.0){return 0.0;}
+	double t_nonnegative = std::max(0.0,t);
+	double fast1_term = fast1_amplitude*(1.0-std::exp(-std::max(0.0,fast1_rate)*t_nonnegative));
+	double fast2_term = fast2_amplitude*(1.0-std::exp(-std::max(0.0,fast2_rate)*t_nonnegative));
+	return fast1_term + fast2_term + linear_rate*t_nonnegative;
+}
+
+MultiMineralVolumeChange ComputeGypsumCalciteParticleSegmentMineralVolumeChange(
+		double t_particle_start,double t_particle_end,
+		double particle_representative_volume,double aperture_height)
+{
+	MultiMineralVolumeChange result;
+	if (!IsGypsumCalciteTimeFunctionModeEnabled()){
+		return result;
+	}
+	double t_start = std::max(0.0,t_particle_start);
+	double t_end = std::max(t_start,t_particle_end);
+	double scale = ComputeParticleVolumeScalingFactor(particle_representative_volume,aperture_height);
+	double Fc0 = EvaluateExponentialLinearMineralLaw(t_start,
+			FIXED_CALCITE_FAST1_AMPLITUDE,FIXED_CALCITE_FAST1_RATE,
+			FIXED_CALCITE_FAST2_AMPLITUDE,FIXED_CALCITE_FAST2_RATE,
+			FIXED_CALCITE_LINEAR_RATE);
+	double Fc1 = EvaluateExponentialLinearMineralLaw(t_end,
+			FIXED_CALCITE_FAST1_AMPLITUDE,FIXED_CALCITE_FAST1_RATE,
+			FIXED_CALCITE_FAST2_AMPLITUDE,FIXED_CALCITE_FAST2_RATE,
+			FIXED_CALCITE_LINEAR_RATE);
+	double Fg0 = EvaluateExponentialLinearMineralLaw(t_start,
+			FIXED_GYPSUM_FAST1_AMPLITUDE,FIXED_GYPSUM_FAST1_RATE,
+			FIXED_GYPSUM_FAST2_AMPLITUDE,FIXED_GYPSUM_FAST2_RATE,
+			FIXED_GYPSUM_LINEAR_RATE);
+	double Fg1 = EvaluateExponentialLinearMineralLaw(t_end,
+			FIXED_GYPSUM_FAST1_AMPLITUDE,FIXED_GYPSUM_FAST1_RATE,
+			FIXED_GYPSUM_FAST2_AMPLITUDE,FIXED_GYPSUM_FAST2_RATE,
+			FIXED_GYPSUM_LINEAR_RATE);
+	result.calcite_volume = (Fc1-Fc0)*scale;
+	result.gypsum_volume = (Fg1-Fg0)*scale;
+	result.total_volume = result.calcite_volume+result.gypsum_volume;
+	result.R_used = 0.0;
 	return result;
 }
 

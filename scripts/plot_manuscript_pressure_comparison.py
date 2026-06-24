@@ -11,44 +11,57 @@ import numpy as np
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection
 from matplotlib.colors import Normalize
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = REPO_ROOT / "Output"
 
-PRESSURE_RUNS = [
-    (
-        "50 Pa",
-        50.0,
-        Path(
-            os.environ.get(
-                "RST_RUN_ROOT_50PA",
-                OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp50Pa_20260603_compare",
-            )
+def parse_pressure_runs() -> list[tuple[str, float, Path]]:
+    spec = os.environ.get("RST_PRESSURE_RUNS")
+    if spec:
+        runs = []
+        for item in spec.split(";"):
+            if not item.strip():
+                continue
+            label, pressure, root = item.split("|", 2)
+            runs.append((label.strip(), float(pressure), Path(root.strip())))
+        return runs
+    return [
+        (
+            "50 Pa",
+            50.0,
+            Path(
+                os.environ.get(
+                    "RST_RUN_ROOT_50PA",
+                    OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp50Pa_20260603_compare",
+                )
+            ),
         ),
-    ),
-    (
-        "100 Pa",
-        100.0,
-        Path(
-            os.environ.get(
-                "RST_RUN_ROOT_100PA",
-                OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_20260602_100916",
-            )
+        (
+            "100 Pa",
+            100.0,
+            Path(
+                os.environ.get(
+                    "RST_RUN_ROOT_100PA",
+                    OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_20260602_100916",
+                )
+            ),
         ),
-    ),
-    (
-        "200 Pa",
-        200.0,
-        Path(
-            os.environ.get(
-                "RST_RUN_ROOT_200PA",
-                OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp200Pa_20260603_compare",
-            )
+        (
+            "200 Pa",
+            200.0,
+            Path(
+                os.environ.get(
+                    "RST_RUN_ROOT_200PA",
+                    OUTPUT_DIR / "Manuscript_single_particle_seg_n4_rdt100_dp200Pa_20260603_compare",
+                )
+            ),
         ),
-    ),
-]
+    ]
+
+
+PRESSURE_RUNS = parse_pressure_runs()
 
 OUT_DIR = Path(
     os.environ.get(
@@ -62,13 +75,14 @@ CASES = [
     ("p12_a2p0", "DFN 2"),
     ("p16_a2p5", "DFN 3"),
 ]
-BASELINE_LABEL = "100 Pa"
-
-PRESSURE_COLORS = {
-    "50 Pa": "#4C78A8",
-    "100 Pa": "#F28E2B",
-    "200 Pa": "#C44E52",
-}
+BASELINE_LABEL = os.environ.get("RST_PRESSURE_BASELINE_LABEL", PRESSURE_RUNS[len(PRESSURE_RUNS) // 2][0])
+SHOW_INITIAL_BTC = os.environ.get("RST_PRESSURE_SHOW_INITIAL_BTC", "1").strip().lower() in {"1", "true", "yes"}
+BTC_REBIN_SUFFIX = os.environ.get("RST_BTC_REBIN_SUFFIX", "rebin250")
+BTC_KIND = os.environ.get("RST_PRESSURE_BTC_KIND", "pdf").strip().lower()
+BTC_XTICK_LABELSIZE = float(os.environ.get("RST_BTC_XTICK_LABELSIZE", "12"))
+BTC_XTICK_DECADE_STEP = int(os.environ.get("RST_BTC_XTICK_DECADE_STEP", "2"))
+DEFAULT_PRESSURE_COLORS = ["#4C78A8", "#F28E2B", "#C44E52", "#59A14F", "#8A60B0"]
+PRESSURE_COLORS = {label: DEFAULT_PRESSURE_COLORS[idx % len(DEFAULT_PRESSURE_COLORS)] for idx, (label, _, _) in enumerate(PRESSURE_RUNS)}
 
 
 def load_array(path: Path) -> np.ndarray:
@@ -78,6 +92,16 @@ def load_array(path: Path) -> np.ndarray:
     if data.ndim == 1:
         data = data.reshape(1, -1)
     return data
+
+
+def btc_curve_path(raw_dir: Path, name: str) -> Path:
+    path = raw_dir / name
+    if BTC_REBIN_SUFFIX:
+        stem = path.stem
+        alt = raw_dir / f"{stem}_{BTC_REBIN_SUFFIX}{path.suffix}"
+        if alt.exists():
+            return alt
+    return path
 
 
 def to_segments_cm(data: np.ndarray) -> np.ndarray:
@@ -138,17 +162,116 @@ def load_pressure_data() -> dict[str, dict[str, dict[str, np.ndarray]]]:
             data[label][case] = {
                 "init": load_array(root / "pt_cases" / case / "raw_output" / "DFN_init.txt"),
                 "delta": load_array(root / "pt_cases" / case / "raw_output" / "DFN_aperture_delta.txt"),
-                "pdf_final": load_array(root / "btc_cases" / case / "final" / "raw_output" / "pdf.txt"),
+                "pdf_final": load_array(btc_curve_path(root / "btc_cases" / case / "final" / "raw_output", "pdf.txt")),
+                "cdf_final": load_array(btc_curve_path(root / "btc_cases" / case / "final" / "raw_output", "cdf.txt")),
             }
-            if label == BASELINE_LABEL:
+            if SHOW_INITIAL_BTC:
                 data[label][case]["pdf_initial"] = load_array(
-                    root / "btc_cases" / case / "initial" / "raw_output" / "pdf.txt"
+                    btc_curve_path(root / "btc_cases" / case / "initial" / "raw_output", "pdf.txt")
+                )
+                data[label][case]["cdf_initial"] = load_array(
+                    btc_curve_path(root / "btc_cases" / case / "initial" / "raw_output", "cdf.txt")
                 )
     return data
 
 
 def positive_pdf(pdf: np.ndarray) -> np.ndarray:
-    return pdf[pdf[:, 0] > 0.0]
+    curve = pdf[pdf[:, 0] > 0.0]
+    positive = np.flatnonzero(curve[:, 1] > 0.0)
+    if positive.size == 0:
+        return curve
+    start = max(int(positive[0]) - 1, 0)
+    stop = min(int(positive[-1]) + 2, len(curve))
+    return curve[start:stop]
+
+
+def positive_curve(curve: np.ndarray) -> np.ndarray:
+    return curve[curve[:, 0] > 0.0]
+
+
+def decade_ticks(xlim: tuple[float, float], step: int = 1) -> np.ndarray:
+    lo = int(np.floor(np.log10(max(xlim[0], 1.0e-300))))
+    hi = int(np.ceil(np.log10(max(xlim[1], 1.0e-300))))
+    return 10.0 ** np.arange(lo, hi + 1, max(step, 1))
+
+
+def decade_tick_formatter(x: float, _pos: int) -> str:
+    if x <= 0.0:
+        return ""
+    exponent = int(np.round(np.log10(x)))
+    if np.isclose(x, 10.0 ** exponent):
+        return rf"$10^{{{exponent}}}$"
+    return ""
+
+
+def nice_log_upper(value: float) -> float:
+    if not np.isfinite(value) or value <= 0.0:
+        return 1.0
+    exponent = np.floor(np.log10(value))
+    decade = 10.0 ** exponent
+    coefficient = value / decade
+    if coefficient <= 1.0:
+        return decade
+    if coefficient <= 3.0:
+        return 3.0 * decade
+    return 10.0 * decade
+
+
+def style_log_pdf_y_axis(ax: plt.Axes, ylim: tuple[float, float]) -> None:
+    ax.set_yscale("log")
+    ax.set_ylim(*ylim)
+    ax.yaxis.set_major_locator(LogLocator(base=10.0))
+    ax.yaxis.set_major_formatter(FuncFormatter(decade_tick_formatter))
+    ax.yaxis.set_minor_locator(LogLocator(base=10.0, subs=np.arange(2.0, 10.0) * 0.1))
+    ax.yaxis.set_minor_formatter(NullFormatter())
+
+
+def style_btc_x_axis(ax: plt.Axes, xlim: tuple[float, float]) -> None:
+    ax.set_xscale("log")
+    ax.set_xlim(*xlim)
+    ax.set_xticks(decade_ticks(xlim, BTC_XTICK_DECADE_STEP))
+    ax.xaxis.set_major_formatter(FuncFormatter(decade_tick_formatter))
+    ax.tick_params(axis="x", labelsize=BTC_XTICK_LABELSIZE)
+
+
+def btc_curve(data: dict[str, np.ndarray], label: str) -> np.ndarray:
+    if BTC_KIND == "cdf":
+        return positive_curve(data[f"cdf_{label}"])
+    return positive_pdf(data[f"pdf_{label}"])
+
+
+def style_btc_axis(ax: plt.Axes, pdf_ylim: tuple[float, float] | None) -> None:
+    if BTC_KIND == "cdf":
+        ax.set_ylim(0.0, 1.0)
+        ax.set_yticks(np.linspace(0.0, 1.0, 6))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y:g}"))
+        return
+
+    if pdf_ylim is None:
+        raise ValueError("PDF axis settings are required for PDF plots")
+    style_log_pdf_y_axis(ax, pdf_ylim)
+
+
+def pdf_log_axis_settings(curves: list[np.ndarray], xlim: tuple[float, float]) -> tuple[float, float]:
+    if "RST_PRESSURE_BTC_YMIN" not in os.environ and "RST_PRESSURE_BTC_YMAX" not in os.environ:
+        return 1.0e-8, 1.0e-3
+    values = []
+    for pdf in curves:
+        visible = pdf[(pdf[:, 0] >= xlim[0]) & (pdf[:, 0] <= xlim[1]) & (pdf[:, 1] > 0.0)]
+        if visible.size:
+            values.append(visible[:, 1])
+    if not values:
+        return 1.0e-9, 1.0e-3
+    y = np.concatenate(values)
+    ymin = 10.0 ** np.floor(np.log10(max(float(np.nanpercentile(y, 1.0)), 1.0e-300)))
+    ymax = nice_log_upper(float(np.nanmax(y)) * 1.08)
+    if "RST_PRESSURE_BTC_YMIN" in os.environ:
+        ymin = float(os.environ["RST_PRESSURE_BTC_YMIN"])
+    if "RST_PRESSURE_BTC_YMAX" in os.environ:
+        ymax = float(os.environ["RST_PRESSURE_BTC_YMAX"])
+    if ymin <= 0.0 or ymax <= ymin:
+        raise ValueError(f"Invalid pressure BTC log y limits: {(ymin, ymax)}")
+    return ymin, ymax
 
 
 def write_pressure_summary() -> None:
@@ -180,35 +303,27 @@ def plot_pressure_comparison(data: dict[str, dict[str, dict[str, np.ndarray]]]) 
     r_cmap = plt.get_cmap("magma")
     deleted_color = "#2ca02c"
 
-    pdf_scale = 1.0e-5
-    row_pdf_ymax: dict[str, float] = {}
-    pdf_xmin = np.inf
-    pdf_xmax = 0.0
-    for case, _ in CASES:
-        case_ymax = 0.0
-        for label, _, _ in PRESSURE_RUNS:
-            final_pdf = positive_pdf(data[label][case]["pdf_final"])
-            if final_pdf.size:
-                case_ymax = max(case_ymax, float(np.nanmax(final_pdf[:, 1])))
-                pdf_xmin = min(pdf_xmin, float(np.nanmin(final_pdf[:, 0])))
-                pdf_xmax = max(pdf_xmax, float(np.nanmax(final_pdf[:, 0])))
-        tick_top = max(2.0, np.ceil((case_ymax * 1.08) / pdf_scale / 2.0) * 2.0)
-        row_pdf_ymax[case] = tick_top * pdf_scale
-    row_pdf_ymax["p16_a2p5"] = 12.0 * pdf_scale
-    if not np.isfinite(pdf_xmin):
-        pdf_xmin = 1.0e3
-    x_min_decade = max(1.0e3, 10.0 ** np.floor(np.log10(max(pdf_xmin, 1.0))))
-    x_max_decade = 10.0 ** np.ceil(np.log10(max(pdf_xmax, 1.0e4)))
+    btc_labels = ["initial", "final"] if SHOW_INITIAL_BTC else ["final"]
+    x_min_decade = float(os.environ.get("RST_PRESSURE_BTC_XMIN", "1e2"))
+    x_max_decade = float(os.environ.get("RST_PRESSURE_BTC_XMAX", "1e8"))
+    pdf_ylim: tuple[float, float] | None = None
+    if BTC_KIND != "cdf":
+        curves = []
+        for case, _ in CASES:
+            for label, _, _ in PRESSURE_RUNS:
+                for btc_label in btc_labels:
+                    curves.append(btc_curve(data[label][case], btc_label))
+        pdf_ylim = pdf_log_axis_settings(curves, (x_min_decade, x_max_decade))
 
     fig, axes = plt.subplots(3, 4, figsize=(12.0, 8.7))
     fig.subplots_adjust(left=0.13, right=0.97, top=0.91, bottom=0.15, wspace=0.06, hspace=0.20)
     for ax in axes[:, 3]:
         pos = ax.get_position()
-        ax.set_position([pos.x0 + 0.025, pos.y0, pos.width - 0.010, pos.height])
+        ax.set_position([pos.x0 + 0.045, pos.y0, pos.width - 0.025, pos.height])
 
     for col, (label, _, _) in enumerate(PRESSURE_RUNS):
         axes[0, col].set_title(label, fontsize=15, pad=10)
-    axes[0, 3].set_title("BTC response", fontsize=15, pad=10)
+    axes[0, 3].set_title("BTC", fontsize=15, pad=10)
 
     for row, (case, case_name) in enumerate(CASES):
         for col, (label, _, _) in enumerate(PRESSURE_RUNS):
@@ -241,40 +356,40 @@ def plot_pressure_comparison(data: dict[str, dict[str, dict[str, np.ndarray]]]) 
 
         ax = axes[row, 3]
         for label, _, _ in PRESSURE_RUNS:
-            final_pdf = positive_pdf(data[label][case]["pdf_final"])
+            final_curve = btc_curve(data[label][case], "final")
+            if SHOW_INITIAL_BTC:
+                initial_curve = btc_curve(data[label][case], "initial")
+                ax.plot(
+                    initial_curve[:, 0],
+                    initial_curve[:, 1],
+                    color=PRESSURE_COLORS[label],
+                    lw=1.9,
+                    ls="--",
+                    alpha=0.80,
+                    label=f"{label} initial",
+                )
             ax.plot(
-                final_pdf[:, 0],
-                final_pdf[:, 1],
+                final_curve[:, 0],
+                final_curve[:, 1],
                 color=PRESSURE_COLORS[label],
                 lw=2.1,
-                ls="--",
-                label=label,
+                ls="-",
+                label=f"{label} final" if SHOW_INITIAL_BTC else label,
             )
-        ax.set_xscale("log")
-        ax.set_xlim(x_min_decade, x_max_decade)
-        ax.set_ylim(0.0, row_pdf_ymax[case])
-        tick_top = row_pdf_ymax[case] / pdf_scale
-        if case == "p12_a2p0":
-            ax.set_yticks(np.arange(0.0, tick_top + 0.01, 0.5) * pdf_scale)
-        else:
-            ax.set_yticks(np.arange(0.0, tick_top + 0.1, 2.0) * pdf_scale)
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f"{y / pdf_scale:g}"))
-        ax.text(
-            0.0,
-            1.035,
-            r"$\times 10^{-5}$",
-            transform=ax.transAxes,
-            ha="center",
-            va="bottom",
-            fontsize=11,
-            clip_on=False,
-        )
+        style_btc_x_axis(ax, (x_min_decade, x_max_decade))
+        style_btc_axis(ax, pdf_ylim)
         if row == len(CASES) - 1:
             ax.set_xlabel("Arrival time (s)", fontsize=12)
         if row == 1:
-            ax.set_ylabel("PDF", fontsize=12)
+            ax.set_ylabel("Cumulative probability" if BTC_KIND == "cdf" else "PDF", fontsize=12)
         if row == 0:
-            ax.legend(frameon=False, fontsize=9, loc="upper right")
+            ax.legend(
+                frameon=False,
+                fontsize=8 if BTC_KIND == "cdf" and not SHOW_INITIAL_BTC else (10 if BTC_KIND == "cdf" else 7.4),
+                loc="lower right" if BTC_KIND == "cdf" else "upper right",
+                handlelength=2.6,
+                labelspacing=0.20 if BTC_KIND == "cdf" else 0.16,
+            )
         ax.tick_params(labelsize=11, length=3, width=0.8)
         ax.grid(True, alpha=0.25)
 
@@ -301,7 +416,8 @@ def plot_pressure_comparison(data: dict[str, dict[str, dict[str, np.ndarray]]]) 
     cbar.ax.tick_params(labelsize=11)
     cbar.ax.set_title(r"Aperture reduction, $-\Delta b$ ($\mu$m)", fontsize=12, pad=6)
 
-    for name in ["paper_fig_pressure_comparison_vertical"]:
+    output_suffix = "_cdf" if BTC_KIND == "cdf" else ""
+    for name in [f"paper_fig_pressure_comparison_vertical{output_suffix}"]:
         fig.savefig(OUT_DIR / f"{name}.png", dpi=300, facecolor="white", bbox_inches="tight")
         fig.savefig(OUT_DIR / f"{name}.pdf", facecolor="white", bbox_inches="tight")
     plt.close(fig)

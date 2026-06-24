@@ -1,0 +1,68 @@
+[
+  {
+    "case": "p9_a1p5",
+    "pressure_drop_pa": 1500.0,
+    "target_velocity_m_per_s": 1e-06,
+    "calibrated_mean_velocity_m_per_s": 0.0003146499707874,
+    "q_in_m3_per_s": 2.894416244418e-08,
+    "vref_m3": 0.2894416244418,
+    "total_injection_vref_m3": 0.2894416244418,
+    "phreeqc_reference_mode": "total_initial_aoverv",
+    "sum_particle_volume_m3": 0.2894416244417861,
+    "phreeqc_water_kg": 289.4416244418,
+    "a_ref_m2": 42004.599028270764,
+    "initial_mean_aperture_m": 1.3781425421868413e-05,
+    "a_ref_over_vref_1_per_m": 145122.86928073442,
+    "particle_surface_area_m2": 8.751267178007346e-05,
+    "fit": {
+      "A1_m3": -0.0001327665945134922,
+      "k1_s_inv": 0.0015566403458882974,
+      "A2_m3": -7.878775124847104e-05,
+      "k2_s_inv": 0.00016587767855628629
+    }
+  },
+  {
+    "case": "p12_a2p0",
+    "pressure_drop_pa": 1500.0,
+    "target_velocity_m_per_s": 1e-06,
+    "calibrated_mean_velocity_m_per_s": 0.0001187049798403,
+    "q_in_m3_per_s": 1.872969598297e-08,
+    "vref_m3": 0.18729695982970002,
+    "total_injection_vref_m3": 0.18729695982970002,
+    "phreeqc_reference_mode": "total_initial_aoverv",
+    "sum_particle_volume_m3": 0.1872969598296529,
+    "phreeqc_water_kg": 187.29695982970003,
+    "a_ref_m2": 28204.10487739174,
+    "initial_mean_aperture_m": 1.3281539027309196e-05,
+    "a_ref_over_vref_1_per_m": 150584.9582557899,
+    "particle_surface_area_m2": 6.547127078170341e-05,
+    "fit": {
+      "A1_m3": -8.610760720896031e-05,
+      "k1_s_inv": 0.001610468703251365,
+      "A2_m3": -5.080079513887136e-05,
+      "k2_s_inv": 0.00017097787255248797
+    }
+  },
+  {
+    "case": "p16_a2p5",
+    "pressure_drop_pa": 1500.0,
+    "target_velocity_m_per_s": 1e-06,
+    "calibrated_mean_velocity_m_per_s": 0.0001141311204455,
+    "q_in_m3_per_s": 3.853617907022e-08,
+    "vref_m3": 0.3853617907022,
+    "total_injection_vref_m3": 0.3853617907022,
+    "phreeqc_reference_mode": "total_initial_aoverv",
+    "sum_particle_volume_m3": 0.3853617907022239,
+    "phreeqc_water_kg": 385.3617907022,
+    "a_ref_m2": 63973.79218087725,
+    "initial_mean_aperture_m": 1.2047489372293004e-05,
+    "a_ref_over_vref_1_per_m": 166009.69199438597,
+    "particle_surface_area_m2": 0.00010591140258937916,
+    "fit": {
+      "A1_m3": -0.00017812275545192485,
+      "k1_s_inv": 0.0017628674034672383,
+      "A2_m3": -0.00010363612299284336,
+      "k2_s_inv": 0.00018541689466959496
+    }
+  }
+]

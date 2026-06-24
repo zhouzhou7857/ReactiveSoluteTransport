@@ -1,0 +1,20 @@
+initial_transport_diagnostics
+nb_part 1000000
+t_injection 1.000000000000e+07
+particle_time_share 1.000001000001e+01
+fracture_volume 4.022707782674e-05
+particle_volume 7.707243521290e-07
+active_mesh_count 2188
+inlet_mesh_count 14
+active_total_length 3.195232919866e+00
+inlet_total_length 4.159881709688e-02
+inlet_total_volume 5.257405269282e-07
+min_velocity 3.217108906182e-08
+max_velocity 9.037783094684e-04
+length_weighted_mean_velocity 2.282622408910e-04
+inlet_flux_total 7.707235814046e-08
+min_inlet_particle_volume 1.196371179898e-08
+max_inlet_particle_volume 1.291785882264e-07
+estimated_inlet_residence_time 6.821388881992e+00
+estimated_domain_crossing_time 4.380926061606e+02
+estimated_particle_residence_time 5.219391075776e+02

@@ -70,11 +70,30 @@ extern bool USE_VP_WIDTH_CORRECTION;
 extern bool USE_EFFECTIVE_DIFFUSION_HEIGHT_FACTOR;
 extern bool CHEMISTRY_DEBUG_LOGGING;
 extern bool USE_COSCALING_RESPONSE_SURFACE;
+extern bool USE_GYPSUM_CALCITE_TIME_FUNCTIONS;
 extern double INITIAL_CA_CONC_MOL_PER_M3;
 extern double INITIAL_ALK_CONC_MOL_PER_M3;
 extern double INITIAL_SO4_CONC_MOL_PER_M3;
 extern double CALCITE_MOLAR_VOLUME;
 extern double GYPSUM_MOLAR_VOLUME;
+extern double FIXED_CALCITE_PINF;
+extern double FIXED_CALCITE_WEIGHT;
+extern double FIXED_CALCITE_A10_RATE;
+extern double FIXED_CALCITE_A2_RATE;
+extern double FIXED_GYPSUM_PINF;
+extern double FIXED_GYPSUM_WEIGHT;
+extern double FIXED_GYPSUM_A10_RATE;
+extern double FIXED_GYPSUM_A2_RATE;
+extern double FIXED_CALCITE_FAST1_AMPLITUDE;
+extern double FIXED_CALCITE_FAST1_RATE;
+extern double FIXED_CALCITE_FAST2_AMPLITUDE;
+extern double FIXED_CALCITE_FAST2_RATE;
+extern double FIXED_CALCITE_LINEAR_RATE;
+extern double FIXED_GYPSUM_FAST1_AMPLITUDE;
+extern double FIXED_GYPSUM_FAST1_RATE;
+extern double FIXED_GYPSUM_FAST2_AMPLITUDE;
+extern double FIXED_GYPSUM_FAST2_RATE;
+extern double FIXED_GYPSUM_LINEAR_RATE;
 
 // Deprecated / inactive legacy chemistry parameters.
 extern double INITIAL_REACTIVE_CONCENTRATION; // not used in active DeltaV logic
@@ -168,8 +187,15 @@ void ConfigureEffectiveDiffusionHeightFactor(bool enable_factor,double diffusion
 void ConfigureCoScalingInitialConcentrations(double ca_conc,double alk_conc,double so4_conc);
 void ConfigureCoScalingMolarVolumes(double calcite_molar_volume,double gypsum_molar_volume);
 void EnableCoScalingResponseSurfaceMode(bool enable);
+void ConfigureGypsumCalciteTimeFunctions(double calcite_fast1_amplitude,double calcite_fast1_rate,
+		double calcite_fast2_amplitude,double calcite_fast2_rate,double calcite_linear_rate,
+		double gypsum_fast1_amplitude,double gypsum_fast1_rate,
+		double gypsum_fast2_amplitude,double gypsum_fast2_rate,double gypsum_linear_rate);
+void EnableGypsumCalciteTimeFunctionMode(bool enable);
 bool LoadCoScalingResponseSurfaceCSV(const std::string& path);
 bool IsCoScalingModeEnabled();
+bool IsGypsumCalciteTimeFunctionModeEnabled();
+bool IsTwoMineralModeEnabled();
 int GetCoScalingResponseSurfaceRowCount();
 double GetCoScalingResponseSurfaceMinR();
 double GetCoScalingResponseSurfaceMaxR();
@@ -185,6 +211,9 @@ MultiMineralVolumeChange ComputeCoScalingParticleSegmentMineralVolumeChange(
 		double particle_representative_volume,double aperture_height,
 		double& ca_moles,double& alkalinity_moles,double& sulfate_moles,
 		double& chemistry_R);
+MultiMineralVolumeChange ComputeGypsumCalciteParticleSegmentMineralVolumeChange(
+		double t_particle_start,double t_particle_end,
+		double particle_representative_volume,double aperture_height);
 
 // Return the fixed PHREEQC reference cumulative mineral-volume law.
 // If USE_RATIONAL_PRECIPITATION_LAW is true, the rational precipitation law is

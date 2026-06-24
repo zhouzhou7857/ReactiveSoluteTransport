@@ -1,0 +1,4 @@
+time_s,step_mineral_volume_change_m3,cumulative_mineral_volume_change_m3,precipitated_volume_m3,step_calcite_volume_change_m3,cumulative_calcite_volume_change_m3,step_gypsum_volume_change_m3,cumulative_gypsum_volume_change_m3
+0,0,0,0,0,0,0,0
+5000,0,0,-0,0,0,0,0
+10000,0,0,-0,0,0,0,0

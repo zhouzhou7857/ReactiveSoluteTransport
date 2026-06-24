@@ -509,6 +509,16 @@ static double ComputeParticleRepresentativeVolumeAtInjection(const NetworkMeshes
 	if (!std::isfinite(inlet_flux) || inlet_flux<0.0){return 0.0;}
 	return inlet_flux*particle_time_share;
 }
+static double ComputeParticleRepresentativeVolumeFromTotalInletFlux(double sum_inlet_weight,double particle_time_share){
+	if (sum_inlet_weight<=0.0 || particle_time_share<=0.0){return 0.0;}
+	// For stochastic flux-weighted inlet sampling, the inlet location already
+	// carries probability w_i/sum(w). Each injected particle therefore
+	// represents the total inlet volumetric flux over one particle time share,
+	// not the sampled inlet's local flux again.
+	double inlet_flux = sum_inlet_weight*FRACTURE_OUT_OF_PLANE_THICKNESS;
+	if (!std::isfinite(inlet_flux) || inlet_flux<0.0){return 0.0;}
+	return inlet_flux*particle_time_share;
+}
 // Active chemistry-to-geometry coupling:
 // accumulate per-segment mineral volume change from particle age increments,
 // then map the total volume to aperture only after all particles are processed
@@ -532,6 +542,11 @@ static void AccumulateParticleMineralVolumeChange(Particle& pa,const NetworkMesh
 				pa.ca_moles,pa.alkalinity_moles,pa.sulfate_moles,pa.chemistry_R);
 		delta_mineral_volume = multi_delta.total_volume;
 	}
+	else if (IsGypsumCalciteTimeFunctionModeEnabled()){
+		multi_delta = ComputeGypsumCalciteParticleSegmentMineralVolumeChange(
+				t_particle_start,t_particle_end,pa.representative_volume,mesh.aperture);
+		delta_mineral_volume = multi_delta.total_volume;
+	}
 	else{
 		delta_mineral_volume = ComputeParticleSegmentMineralVolumeChange(
 				t_particle_start,t_particle_end,pa.representative_volume,mesh.aperture);
@@ -539,7 +554,7 @@ static void AccumulateParticleMineralVolumeChange(Particle& pa,const NetworkMesh
 	pa.particle_age = t_particle_end;
 	if (delta_mineral_volume==0.0){return;}
 	mineral_volume_changes[mesh_index] += delta_mineral_volume;
-	if (IsCoScalingModeEnabled()){
+	if (IsTwoMineralModeEnabled()){
 		calcite_volume_changes[mesh_index] += multi_delta.calcite_volume;
 		gypsum_volume_changes[mesh_index] += multi_delta.gypsum_volume;
 	}
@@ -553,14 +568,16 @@ static void AccumulateParticleMineralVolumeChange(Particle& pa,const NetworkMesh
 		     << " volume_scale=" << ComputeParticleVolumeScalingFactor(pa.representative_volume,mesh.aperture)
 		     << " DeltaV=" << delta_mineral_volume
 		     << " delta_b=" << delta_b;
-		if (IsCoScalingModeEnabled()){
+		if (IsTwoMineralModeEnabled()){
 			cout << " DeltaV_calcite=" << multi_delta.calcite_volume
 			     << " DeltaV_gypsum=" << multi_delta.gypsum_volume
-			     << " R_used=" << multi_delta.R_used
-			     << " ca_moles=" << pa.ca_moles
-			     << " alk_moles=" << pa.alkalinity_moles
-			     << " so4_moles=" << pa.sulfate_moles
-			     << " R_particle=" << pa.chemistry_R;
+			     << " R_used=" << multi_delta.R_used;
+			if (IsCoScalingModeEnabled()){
+				cout << " ca_moles=" << pa.ca_moles
+				     << " alk_moles=" << pa.alkalinity_moles
+				     << " so4_moles=" << pa.sulfate_moles
+				     << " R_particle=" << pa.chemistry_R;
+			}
 		}
 		cout << endl;
 	}
@@ -608,6 +625,30 @@ static void WriteSegmentMineralVolumeChangeCSV(const std::string& file_name,
 		return;
 	}
 	output << std::setprecision(16) << "mesh_index,cumulative_volume_change_m3" << endl;
+	for (std::map<int,double>::const_iterator it=changes.begin(); it!=changes.end(); it++){
+		output << it->first << "," << it->second << endl;
+	}
+	output.close();
+}
+
+static void WriteSegmentMineralVolumeSnapshotCSV(const std::string& output_path,
+                                                 const std::string& prefix,
+                                                 int file_index,
+                                                 double time,
+                                                 const std::map<int,double>& changes)
+{
+	std::ostringstream name_stream;
+	name_stream << output_path << "/Output/" << prefix
+	            << std::setw(6) << std::setfill('0') << file_index << ".csv";
+	std::ofstream output(name_stream.str().c_str(),std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WriteSegmentMineralVolumeSnapshotCSV: cannot open "
+		     << name_stream.str() << endl;
+		return;
+	}
+	output << std::setprecision(16);
+	output << "# time_s=" << time << endl;
+	output << "mesh_index,cumulative_volume_change_m3" << endl;
 	for (std::map<int,double>::const_iterator it=changes.begin(); it!=changes.end(); it++){
 		output << it->first << "," << it->second << endl;
 	}
@@ -797,6 +838,43 @@ static bool ComputeInjectionCounts(int total,const std::vector<double>& weights,
 		counts[order[k%nb_pos]]++;
 	}
 	return true;
+}
+
+static int SampleWeightedIndex(const std::vector<double>& weights,RngStream_a& rng_tracker){
+	double sum_w = 0.0;
+	for (size_t i=0;i<weights.size();i++){
+		if (std::isfinite(weights[i]) && weights[i]>0.0){
+			sum_w += weights[i];
+		}
+	}
+	if (sum_w<=0.0){return -1;}
+	double r = rng_tracker.RandU01()*sum_w;
+	double cumulative = 0.0;
+	for (size_t i=0;i<weights.size();i++){
+		if (!std::isfinite(weights[i]) || weights[i]<=0.0){continue;}
+		cumulative += weights[i];
+		if (r<=cumulative){return (int)i;}
+	}
+	for (int i=(int)weights.size()-1;i>=0;i--){
+		if (std::isfinite(weights[i]) && weights[i]>0.0){return i;}
+	}
+	return -1;
+}
+
+static void WriteActualInletInjectionCounts(const std::string& output_path,
+                                            const std::map<int,long long>& counts){
+	std::string file_name = output_path + "/Output/actual_inlet_injection_counts.csv";
+	std::ofstream output(file_name.c_str(),std::ofstream::out);
+	if (!output.is_open()){
+		cout << "WARNING in WriteActualInletInjectionCounts: cannot open "
+		     << file_name << endl;
+		return;
+	}
+	output << "mesh_index,count" << endl;
+	for (std::map<int,long long>::const_iterator it=counts.begin();it!=counts.end();it++){
+		output << it->first << "," << it->second << endl;
+	}
+	output.close();
 }
 // Modified by Wenyu on 2026/1/14; print injection counts
 static void PrintInjectionCounts(const std::string& label,
@@ -1563,12 +1641,24 @@ bool Transport::Particles_Transport(vector<double> & arrival_times,int option_in
 	double cumulative_calcite_volume_change = 0.0;
 	double cumulative_gypsum_volume_change = 0.0;
 	std::map<int,double> cumulative_segment_total_mineral_volume_change;
-		std::map<int,double> cumulative_segment_calcite_volume_change;
-		std::map<int,double> cumulative_segment_gypsum_volume_change;
+	std::map<int,double> cumulative_segment_calcite_volume_change;
+	std::map<int,double> cumulative_segment_gypsum_volume_change;
+	if (IsTwoMineralModeEnabled()){
+		WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+			"segment_calcite_volume_change_step",0,0.0,
+			cumulative_segment_calcite_volume_change);
+		WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+			"segment_gypsum_volume_change_step",0,0.0,
+			cumulative_segment_gypsum_volume_change);
+		WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+			"segment_total_mineral_volume_change_step",0,0.0,
+			cumulative_segment_total_mineral_volume_change);
+	}
 		std::set<int> zero_aperture_logged;
 		int next_particle_to_inject = 0;
 		std::vector<int> active_indices;
 		std::vector<int> pending_reinjection_indices;
+		std::map<int,long long> actual_inlet_injection_counts;
 		// Modified by Wenyu on 2026/1/13: loop over reaction time steps
 	{
 		std::map<int,pointcpp<double> > init_pos;
@@ -1711,59 +1801,69 @@ bool Transport::Particles_Transport(vector<double> & arrival_times,int option_in
 					mesh_ids.push_back(it->first);
 					positions.push_back(it->second);
 				}
-				std::vector<int> counts;
+				std::vector<double> weights(nb_pos,0.0);
 				if (option_injection==2){
-					std::vector<double> weights(nb_pos,0.0);
 					for (int i=0;i<nb_pos;i++){
 						FractureMesh mesh = net_mesh_modified.return_mesh(mesh_ids[i]);
 						double w = mesh.aperture*std::fabs(mesh.velocity);
-						weights[i] = (w>0.0)? w : 0.0;
-					}
-					if (!ComputeInjectionCounts((int)ready_indices.size(),weights,counts)){
-						cout << "WARNING in Particles_Transport (Transport.cpp): no positive inlet flux for injection at step="
-						     << (step_index+1) << " t=" << t_current << endl;
-						cout << "Inlet mesh aperture/velocity:" << endl;
-						for (int i=0;i<nb_pos;i++){
-							FractureMesh mesh = net_mesh_modified.return_mesh(mesh_ids[i]);
-							cout << "mesh_index=" << mesh_ids[i]
-							     << " aperture=" << mesh.aperture
-							     << " velocity=" << mesh.velocity << endl;
-						}
-						return false;
+						weights[i] = (std::isfinite(w) && w>0.0)? w : 0.0;
 					}
 				}
 				else{
-					std::vector<double> weights(nb_pos,1.0);
-					ComputeInjectionCounts((int)ready_indices.size(),weights,counts);
+					for (int i=0;i<nb_pos;i++){
+						weights[i] = 1.0;
+					}
+				}
+				double sum_w = 0.0;
+				for (int i=0;i<nb_pos;i++){
+					if (std::isfinite(weights[i]) && weights[i]>0.0){
+						sum_w += weights[i];
+					}
+				}
+				if (sum_w<=0.0){
+					cout << "WARNING in Particles_Transport (Transport.cpp): no positive inlet flux for injection at step="
+					     << (step_index+1) << " t=" << t_current << endl;
+					cout << "Inlet mesh aperture/velocity:" << endl;
+					for (int i=0;i<nb_pos;i++){
+						FractureMesh mesh = net_mesh_modified.return_mesh(mesh_ids[i]);
+						cout << "mesh_index=" << mesh_ids[i]
+						     << " aperture=" << mesh.aperture
+						     << " velocity=" << mesh.velocity << endl;
+					}
+					return false;
 				}
 				if (nb_pos>0){
-					int idx = 0;
-					for (int i=0;i<nb_pos;i++){
-			for (int c=0;c<counts[i] && idx<(int)ready_indices.size();c++){
-				Particle & pa = part_vect[ready_indices[idx]];
-				pa.M = positions[i];
-				pa.mesh_index = mesh_ids[i];
-				pa.t_injection = pa.t;
-							pa.prev_mesh_index = -1;
-							pa.mesh_history.clear();
-							pa.intersection_history.clear();
-							pa.L_in_fract = 0.0;
-							pa.t_in_fract = 0.0;
-							pa.t_in_fract_prev = 0.0;
-							pa.particle_age = 0.0;
-							pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
-							pa.representative_volume = ComputeParticleRepresentativeVolumeAtInjection(net_mesh_modified,mesh_ids[i],particle_time_share);
-							InitializeParticleChemistryState(pa,pa.representative_volume);
-								if (record_initial_particle_positions){
-									Initial_Position_Particles[pa.no] = pa.M;
-								}
-								active_indices.push_back(ready_indices[idx]);
-								idx++;
-							}
+					for (size_t idx=0;idx<ready_indices.size();idx++){
+						int sampled = SampleWeightedIndex(weights,rng_tracker);
+						if (sampled<0){return false;}
+						Particle & pa = part_vect[ready_indices[idx]];
+						pa.M = positions[sampled];
+						pa.mesh_index = mesh_ids[sampled];
+						actual_inlet_injection_counts[mesh_ids[sampled]]++;
+						pa.t_injection = pa.t;
+						pa.prev_mesh_index = -1;
+						pa.mesh_history.clear();
+						pa.intersection_history.clear();
+						pa.L_in_fract = 0.0;
+						pa.t_in_fract = 0.0;
+						pa.t_in_fract_prev = 0.0;
+						pa.particle_age = 0.0;
+						pa.reactive_concentration = INITIAL_REACTIVE_CONCENTRATION;
+						if (option_injection==2){
+							pa.representative_volume = ComputeParticleRepresentativeVolumeFromTotalInletFlux(sum_w,particle_time_share);
 						}
+						else{
+							pa.representative_volume = ComputeParticleRepresentativeVolumeAtInjection(net_mesh_modified,mesh_ids[sampled],particle_time_share);
+						}
+						InitializeParticleChemistryState(pa,pa.representative_volume);
+						if (record_initial_particle_positions){
+							Initial_Position_Particles[pa.no] = pa.M;
+						}
+						active_indices.push_back(ready_indices[idx]);
 					}
 				}
 			}
+		}
 			size_t active_write = 0;
 			for (size_t active_read=0;active_read<active_indices.size();active_read++){
 				int i = active_indices[active_read];
@@ -1890,6 +1990,17 @@ bool Transport::Particles_Transport(vector<double> & arrival_times,int option_in
 		if (t_current+EPSILON >= next_output_time && recorded_steps<max_output_steps){
 			RecordPositions(t_current,part_vect);
 			WriteDFNSnapshot(net_mesh_modified,param_full.code_path,recorded_steps,t_current);
+			if (IsTwoMineralModeEnabled()){
+				WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+					"segment_calcite_volume_change_step",recorded_steps,t_current,
+					cumulative_segment_calcite_volume_change);
+				WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+					"segment_gypsum_volume_change_step",recorded_steps,t_current,
+					cumulative_segment_gypsum_volume_change);
+				WriteSegmentMineralVolumeSnapshotCSV(param_full.code_path,
+					"segment_total_mineral_volume_change_step",recorded_steps,t_current,
+					cumulative_segment_total_mineral_volume_change);
+			}
 			next_output_time += output_interval;
 			recorded_steps++;
 		}
@@ -2031,14 +2142,15 @@ bool Transport::Particles_Transport(vector<double> & arrival_times,int option_in
 			}
 		}
 	}
-	if (IsCoScalingModeEnabled()){
+	WriteActualInletInjectionCounts(param_full.code_path,actual_inlet_injection_counts);
+	if (IsTwoMineralModeEnabled()){
 		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_calcite_volume_change.csv",
 			cumulative_segment_calcite_volume_change);
 		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_gypsum_volume_change.csv",
 			cumulative_segment_gypsum_volume_change);
 		WriteSegmentMineralVolumeChangeCSV(param_full.code_path+"/Output/segment_total_mineral_volume_change.csv",
 			cumulative_segment_total_mineral_volume_change);
-		if (write_particle_chemistry_state_snapshots){
+		if (IsCoScalingModeEnabled() && write_particle_chemistry_state_snapshots){
 			WriteParticleChemistryStateSnapshotsCSV(param_full.code_path+"/Output/particle_chemistry_state_snapshots.csv",
 				part_vect,particle_chemistry_snapshot_stride,particle_chemistry_snapshot_max_rows);
 		}

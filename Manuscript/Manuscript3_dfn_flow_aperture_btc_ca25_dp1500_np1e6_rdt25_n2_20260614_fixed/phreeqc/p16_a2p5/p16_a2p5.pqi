@@ -1,0 +1,58 @@
+TITLE Song selected 10cm p16_a2p5: total-injection initial-A/V reference gypsum precipitation
+# V_ref = V_total = Q_in * t_injection = 3.853617907022e-01 m3
+# V_total = Q_in * t_injection = 3.853617907022e-01 m3
+# Q_in  = 3.853617907022e-08 m3/s
+# b_mean_initial = 1.204748937229e-05 m
+# A_ref = V_ref * 2 / b_mean_initial = 6.397379218088e+04 m2 = 6.397379218088e+08 cm2
+# rate = -kp * A * (SR("Gypsum") - 1)^n
+
+SOLUTION 1 Supersaturated Ca-SO4 water
+    temp    25.0
+    units   mmol/kgw
+    pH      7.0 charge
+    Ca      2.500000000000e+01
+    S(6)    2.500000000000e+01
+    -water  3.853617907022e+02
+
+RATES
+Gypsum
+-start
+  10 omega = SR("Gypsum")
+  20 IF omega <= 1 THEN SAVE 0 : END
+  30 A = PARM(1)
+  40 kp = PARM(2)
+  50 n = PARM(3)
+  60 rate = -kp * A * (omega - 1)^n
+  80 SAVE rate * TIME
+-end
+
+KINETICS 1
+Gypsum
+    -m      0.0
+    -m0     0.0
+    -parms  6.397379218088e+04  1.000000000000e-07  2.000000000000e+00
+    -tol    1e-8
+    -steps  1 1 1 2 3 2 10 10 20 30 20 100 100 200 300 200 1000 1000 2000 3000 2000 10000 10000 20000 30000 20000 100000 100000 200000 300000 200000 1e+06 1e+06 2e+06 3e+06 2e+06
+    -cvode  true
+
+INCREMENTAL_REACTIONS true
+
+SELECTED_OUTPUT
+    -file                p16_a2p5.sel
+    -reset               false
+    -totals              Ca S(6)
+    -kinetics            Gypsum
+    -saturation_indices  Gypsum
+
+USER_PUNCH
+    -headings Time_s pH SI_Gypsum SR_Gypsum V_Precip_cm3 DV_ref_m3
+-start
+  10 PUNCH TOTAL_TIME
+  20 PUNCH -LA("H+")
+  30 PUNCH SI("Gypsum")
+  40 PUNCH SR("Gypsum")
+  50 v_precip = KIN("Gypsum") * 73.9
+  60 PUNCH v_precip
+  70 PUNCH -v_precip * 1e-6
+-end
+END
